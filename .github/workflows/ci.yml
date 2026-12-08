@@ -59,10 +59,10 @@ jobs:
         run: uv sync --all-groups
       - name: ruff check
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: uv run ruff check --config pyproject.toml --output-format=github . ../scripts
+        run: uv run ruff check --output-format=github . ../scripts
       - name: ruff format
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: uv run ruff format --config pyproject.toml --check . ../scripts
+        run: uv run ruff format --check . ../scripts
       - name: ty check
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: uv run ty check . ../scripts
