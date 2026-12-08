@@ -10,6 +10,18 @@ A Rust library for JSON Schema inclusion: **does schema A accept every instance 
 
 If it does, A _subsumes_ B. Use it to check whether a new schema still accepts everything the old schema allowed.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/georg-wolflein/subsumes/main/assets/benchmark-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/georg-wolflein/subsumes/main/assets/benchmark-light.svg">
+    <img src="https://raw.githubusercontent.com/georg-wolflein/subsumes/main/assets/benchmark-light.svg" alt="Benchmark comparing subsumes against jsoncompat, RWG, Confluent Schema Registry, and jsonsubschema on speed and accuracy" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <i>Measured on <a href="https://github.com/georg-wolflein/subsumes-benchmark">subsumes-benchmark</a> (around 20k labelled draft 2020-12 schema pairs).</i>
+</p>
+
 > [!WARNING]
 > `subsumes` is still in beta. Until version 1.0, the API may change from one minor version to the next.
 

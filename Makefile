@@ -18,25 +18,25 @@ LOST_HINT := To accept them, add the label `allow-lost-verdicts` to the pull req
 # native module anew when the binding or the library has changed.
 PYTHON := uv --directory python run
 
-.PHONY: ci lint format format-check typecheck test test-corpus corpus benchmark benchmark-comment
+.PHONY: ci lint format format-check typecheck test test-corpus corpus benchmark benchmark-comment benchmark-charts
 
 ci: format-check lint typecheck test  ## what CI runs on every change, without the benchmark
 
 lint:
 	cargo clippy --workspace --locked --all-targets -- --deny warnings
-	$(PYTHON) ruff check .
+	$(PYTHON) ruff check . ../scripts
 
 format:
 	cargo fmt --all
-	$(PYTHON) ruff format .
-	$(PYTHON) ruff check --fix .
+	$(PYTHON) ruff format . ../scripts
+	$(PYTHON) ruff check --fix . ../scripts
 
 format-check:
 	cargo fmt --all --check
-	$(PYTHON) ruff format --check .
+	$(PYTHON) ruff format --check . ../scripts
 
-typecheck:  ## the Python package only; the compiler checks the rest
-	$(PYTHON) ty check
+typecheck:  ## the Python code only; the compiler checks the rest
+	$(PYTHON) ty check . ../scripts
 
 test:
 	cargo test --workspace --locked
@@ -55,3 +55,6 @@ benchmark:  ## run the library of the working tree over the corpus in benchmark/
 
 benchmark-comment:  ## hold that run against the run that DIFF names and write target/benchmark-comment.md
 	$(BENCHMARK) diff target/results/harness $(DIFF) --lost-hint '$(LOST_HINT)' --out target/benchmark-comment.md
+
+benchmark-charts:  ## regenerate assets/benchmark-{light,dark}.svg from subsumes-benchmark's comparison.json
+	uv run --no-project scripts/benchmark_charts.py

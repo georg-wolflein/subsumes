@@ -59,13 +59,13 @@ jobs:
         run: uv sync --all-groups
       - name: ruff check
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: uv run ruff check --output-format=github .
+        run: uv run ruff check --output-format=github . ../scripts
       - name: ruff format
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: uv run ruff format --check .
+        run: uv run ruff format --check . ../scripts
       - name: ty check
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: uv run ty check
+        run: uv run ty check . ../scripts
 
   # The tests of the binding, on the oldest Python that the package supports and on the one
   # it is developed on.
