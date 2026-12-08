@@ -6,19 +6,15 @@ transparent-background SVGs showing speed (time to solve a chosen share of the l
 corpus) and accuracy/soundness across the native checkers.
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import math
 import urllib.request
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, Self, assert_never
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+from typing import Literal, Self, assert_never
 
 DEFAULT_SOURCE = (
     "https://raw.githubusercontent.com/georg-wolflein/subsumes-benchmark/"

@@ -72,7 +72,6 @@ select = [
   "FURB",    # refurb
   "RUF",     # Ruff rules
   "PT",      # pytest style
-  "TC",      # imports only needed for type checking
   "PLC0415", # import-outside-top-level
 ]
 ignore = [
@@ -82,6 +81,9 @@ ignore = [
 ]
 pydocstyle = { convention = "google" }
 isort = { combine-as-imports = true }
+
+[tool.ruff.lint.flake8-tidy-imports]
+banned-api = { "typing.TYPE_CHECKING".msg = "Import what an annotation names at the top, like anything else." }
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]

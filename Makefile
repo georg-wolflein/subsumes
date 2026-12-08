@@ -24,19 +24,19 @@ ci: format-check lint typecheck test  ## what CI runs on every change, without t
 
 lint:
 	cargo clippy --workspace --locked --all-targets -- --deny warnings
-	$(PYTHON) ruff check .
+	$(PYTHON) ruff check --config pyproject.toml . ../scripts
 
 format:
 	cargo fmt --all
-	$(PYTHON) ruff format .
-	$(PYTHON) ruff check --fix .
+	$(PYTHON) ruff format --config pyproject.toml . ../scripts
+	$(PYTHON) ruff check --config pyproject.toml --fix . ../scripts
 
 format-check:
 	cargo fmt --all --check
-	$(PYTHON) ruff format --check .
+	$(PYTHON) ruff format --config pyproject.toml --check . ../scripts
 
-typecheck:  ## the Python package only; the compiler checks the rest
-	$(PYTHON) ty check
+typecheck:  ## the Python code only; the compiler checks the rest
+	$(PYTHON) ty check . ../scripts
 
 test:
 	cargo test --workspace --locked
