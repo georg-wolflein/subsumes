@@ -46,5 +46,4 @@ Coding conventions for the Python code:
 - Dataclasses for data holders instead of hand-written `__init__` and `__repr__`.
 - `match` for closed-set dispatch on a `Literal` or a sealed class hierarchy, with a `case _: assert_never(x)` arm, so exhaustiveness is a typecheck failure rather than a silent fall-through.
 - Classmethod factories over module-level constructors: `ClassName.create(...) -> Self`, not `_create_class_name(...)`.
-- No `if TYPE_CHECKING:` — import annotation types at the top, like anything else.
 - Docstrings use Google style. Omit types from `Args`/`Returns` and skip `Raises` unless crucial.
