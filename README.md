@@ -19,7 +19,7 @@ If it does, A _subsumes_ B. Use it to check whether a new schema still accepts e
 </p>
 
 <p align="center">
-  <i>Measured on <a href="https://github.com/georg-wolflein/subsumes-benchmark">subsumes-benchmark</a> (19,432 labelled draft 2020-12 schema pairs).</i>
+  <i>Measured on <a href="https://github.com/georg-wolflein/subsumes-benchmark">subsumes-benchmark</a> (around 20k labelled draft 2020-12 schema pairs).</i>
 </p>
 
 > [!WARNING]
