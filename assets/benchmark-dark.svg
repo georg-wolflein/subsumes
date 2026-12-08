@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 272" role="img" aria-labelledby="title desc">
+  <title id="title">subsumes benchmark (v0.10.2)</title>
+  <desc id="desc">Benchmark on subsumes-benchmark v0.10.2 (19,432 labelled tasks). Fastest 75%: subsumes: 367 µs; jsoncompat: 7.29 ms; RWG: 51.1 ms; Confluent: did not reach 75% (54.5% solved); jsonsubschema: did not reach 75% (38.7% solved). Accuracy: subsumes: 93.5% correct, 0% wrong; RWG: 79.2% correct, 9.4% wrong; jsoncompat: 76.9% correct, 0% wrong; Confluent: 54.5% correct, 44.4% wrong; jsonsubschema: 38.7% correct, 15.7% wrong.</desc>
+  <g font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace">
+    <text x="108" y="12" font-size="10.5" font-weight="600" fill="#8b949e">Speed — time to solve fastest 75% of corpus (lower is better)</text>
+    <g transform="translate(108, 22)">
+      <g stroke="rgba(240, 246, 252, 0.10)" stroke-width="1" aria-hidden="true">
+        <line x1="0.0" y1="0" x2="0.0" y2="88"/>
+        <line x1="77.8" y1="0" x2="77.8" y2="88"/>
+        <line x1="155.7" y1="0" x2="155.7" y2="88"/>
+        <line x1="233.5" y1="0" x2="233.5" y2="88"/>
+        <line x1="311.4" y1="0" x2="311.4" y2="88"/>
+        <line x1="389.2" y1="0" x2="389.2" y2="88"/>
+      </g>
+      <g font-size="9.5" fill="#6e7681" text-anchor="middle" aria-hidden="true">
+        <text x="0.0" y="101">0</text>
+        <text x="77.8" y="101">10ms</text>
+        <text x="155.7" y="101">20ms</text>
+        <text x="233.5" y="101">30ms</text>
+        <text x="311.4" y="101">40ms</text>
+        <text x="389.2" y="101">50ms</text>
+      </g>
+      <g font-size="11" text-anchor="end">
+        <text x="-10" y="12" font-weight="700" fill="#e6edf3">subsumes</text>
+        <text x="-10" y="30" fill="#8b949e">jsoncompat</text>
+        <text x="-10" y="48" fill="#8b949e">RWG</text>
+        <text x="-10" y="66" fill="#6e7681">Confluent</text>
+        <text x="-10" y="84" fill="#6e7681">jsonsubschema</text>
+      </g>
+      <rect x="0" y="2" width="3.5" height="11" fill="#22c58b" aria-label="subsumes: 0.37 ms"/>
+      <text x="11.5" y="11.5" font-size="10.5" font-weight="700" fill="#e6edf3">0.37 ms</text>
+      <rect x="0" y="20" width="56.8" height="11" fill="#484f58" aria-label="jsoncompat: 7.29 ms"/>
+      <text x="64.8" y="29.5" font-size="10.5" fill="#8b949e">7.29 ms <tspan fill="#6e7681">(20×)</tspan></text>
+      <rect x="0" y="38" width="398.0" height="11" fill="#484f58" aria-label="RWG: 51.1 ms"/>
+      <text x="406.0" y="47.5" font-size="10.5" fill="#8b949e">51.1 ms <tspan fill="#6e7681">(139×)</tspan></text>
+      <rect x="0" y="56" width="398.0" height="11" fill="none" stroke="rgba(240, 246, 252, 0.22)" stroke-dasharray="3 3"/>
+      <text x="8" y="65" font-size="9.5" fill="#6e7681">did not reach 75% (54.5% solved, 44.4% wrong)</text>
+      <rect x="0" y="74" width="398.0" height="11" fill="none" stroke="rgba(240, 246, 252, 0.22)" stroke-dasharray="3 3"/>
+      <text x="8" y="83" font-size="9.5" fill="#6e7681">did not reach 75% (38.7% solved, 15.7% wrong)</text>
+    </g>
+    <line x1="0" y1="137" x2="660" y2="137" stroke="rgba(240, 246, 252, 0.10)" stroke-width="1"/>
+    <text x="108" y="154" font-size="10.5" font-weight="600" fill="#8b949e">Accuracy — 19,432 labelled tasks (correct vs wrong verdicts)</text>
+    <g transform="translate(108, 164)">
+      <g fill="rgba(240, 246, 252, 0.06)" aria-hidden="true">
+        <rect x="0" y="2" width="380" height="11"/>
+        <rect x="0" y="20" width="380" height="11"/>
+        <rect x="0" y="38" width="380" height="11"/>
+        <rect x="0" y="56" width="380" height="11"/>
+        <rect x="0" y="74" width="380" height="11"/>
+      </g>
+      <g font-size="11" text-anchor="end">
+        <text x="-10" y="12" font-weight="700" fill="#e6edf3">subsumes</text>
+        <text x="-10" y="30" fill="#8b949e">RWG</text>
+        <text x="-10" y="48" fill="#8b949e">jsoncompat</text>
+        <text x="-10" y="66" fill="#8b949e">Confluent</text>
+        <text x="-10" y="84" fill="#8b949e">jsonsubschema</text>
+      </g>
+      <rect x="0" y="2" width="355.4" height="11" fill="#22c58b" aria-label="subsumes: 93.5% correct"/>
+      <text x="388" y="11.5" font-size="10" font-weight="700" fill="#e6edf3">93.5% <tspan fill="#22c58b">· 0% wrong</tspan></text>
+      <rect x="0" y="20" width="300.8" height="11" fill="#484f58" aria-label="RWG: 79.2% correct"/>
+      <rect x="344.1" y="20" width="35.9" height="11" fill="#da3633" aria-label="RWG: 9.4% wrong"/>
+      <text x="388" y="29.5" font-size="10" fill="#8b949e">79.2% <tspan fill="#f85149">· 9.4% wrong</tspan></text>
+      <rect x="0" y="38" width="292.4" height="11" fill="#484f58" aria-label="jsoncompat: 76.9% correct"/>
+      <text x="388" y="47.5" font-size="10" fill="#8b949e">76.9% <tspan fill="#6e7681">· 0% wrong</tspan></text>
+      <rect x="0" y="56" width="207.0" height="11" fill="#484f58" aria-label="Confluent: 54.5% correct"/>
+      <rect x="211.1" y="56" width="168.9" height="11" fill="#da3633" aria-label="Confluent: 44.4% wrong"/>
+      <text x="388" y="65.5" font-size="10" fill="#8b949e">54.5% <tspan fill="#f85149">· 44.4% wrong</tspan></text>
+      <rect x="0" y="74" width="146.9" height="11" fill="#484f58" aria-label="jsonsubschema: 38.7% correct"/>
+      <rect x="320.4" y="74" width="59.6" height="11" fill="#da3633" aria-label="jsonsubschema: 15.7% wrong"/>
+      <text x="388" y="83.5" font-size="10" fill="#8b949e">38.7% <tspan fill="#f85149">· 15.7% wrong</tspan></text>
+      <g transform="translate(0, 101)" font-size="9.5" fill="#6e7681" aria-hidden="true">
+        <rect x="0" y="-7.5" width="8" height="8" fill="#22c58b"/>
+        <text x="12" y="0">Correct (subsumes)</text>
+        <rect x="134" y="-7.5" width="8" height="8" fill="#484f58"/>
+        <text x="146" y="0">Correct (other)</text>
+        <rect x="252" y="-7.5" width="8" height="8" fill="rgba(240, 246, 252, 0.06)" stroke="rgba(240, 246, 252, 0.22)"/>
+        <text x="264" y="0">Unknown</text>
+        <rect x="324" y="-7.5" width="8" height="8" fill="#da3633"/>
+        <text x="336" y="0">Wrong</text>
+      </g>
+    </g>
+  </g>
+</svg>
