@@ -29,7 +29,7 @@ If it does, A _subsumes_ B. Use it to verify that a schema change is backward co
 <!-- benchmark_caption:start -->
 
 <p align="center">
-  <i>Measured on <a href="https://github.com/georg-wolflein/subsumes-benchmark">subsumes-benchmark</a> (<a href="https://github.com/georg-wolflein/subsumes-benchmark/releases/tag/v0.10.2"><code>v0.10.2</code></a>, 19,432 labelled draft 2020-12 schema pairs).</i>
+  <i>Measured on <a href="https://github.com/georg-wolflein/subsumes-benchmark">subsumes-benchmark</a> (<a href="https://github.com/georg-wolflein/subsumes-benchmark/releases/tag/v0.11.0"><code>v0.11.0</code></a>, 19,712 labelled draft 2020-12 schema pairs).</i>
 </p>
 
 <!-- benchmark_caption:end -->
@@ -41,13 +41,13 @@ If it does, A _subsumes_ B. Use it to verify that a schema change is backward co
 
 | Checker | Version | Correct | Wrong | 50% within | 90% within |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **subsumes (Rust)** | 0.5.0 | **93.5%** | **0.0%** | **105 µs** | **2.6 ms** |
-| **subsumes (Python)** | 0.5.0 | **93.5%** | **0.0%** | 140 µs | 3.0 ms |
-| [RWG](https://gitlab.lip6.fr/benali1/refutationalnormalizationforjsonschema) | 8064ad8 | 79.2% | 9.4% | 1.3 ms | — |
-| [jsoncompat (Rust)](https://github.com/ostrowr/jsoncompat) | 0.6.0 | 76.9% | **0.0%** | 324 µs | — |
-| [jsoncompat (Python)](https://github.com/ostrowr/jsoncompat) | 0.6.0 | 76.9% | **0.0%** | 415 µs | — |
-| [Confluent Schema Registry](https://github.com/confluentinc/schema-registry) | 8.4.1 | 54.5% | 44.4% | 1.6 ms | — |
-| [jsonsubschema](https://github.com/IBM/jsonsubschema) | 0.0.8 | 38.7% | 15.7% | — | — |
+| **subsumes (Rust)** | 0.5.0 | **93.5%** | **0.0%** | **82.7 µs** | **1.9 ms** |
+| **subsumes (Python)** | 0.5.0 | **93.5%** | **0.0%** | 138 µs | 3.1 ms |
+| [RWG](https://gitlab.lip6.fr/benali1/refutationalnormalizationforjsonschema) | 8064ad8 | 78.8% | 9.3% | 2.2 ms | — |
+| [jsoncompat (Rust)](https://github.com/ostrowr/jsoncompat) | 0.6.0 | 76.6% | **0.0%** | 446 µs | — |
+| [jsoncompat (Python)](https://github.com/ostrowr/jsoncompat) | 0.6.0 | 76.6% | **0.0%** | 711 µs | — |
+| [Confluent Schema Registry](https://github.com/confluentinc/schema-registry) | 8.4.1 | 54.4% | 44.5% | 1.7 ms | — |
+| [jsonsubschema](https://github.com/IBM/jsonsubschema) | 0.0.8 | 38.3% | 15.4% | — | — |
 
 <!-- benchmark_table:end -->
 
@@ -58,7 +58,7 @@ If it does, A _subsumes_ B. Use it to verify that a schema change is backward co
 
 ## Highlights
 
-- **Fast enough to run on every commit.** Solves 50% of benchmark checks in <code><!-- subsumes_p50:start -->105 µs<!-- subsumes_p50:end --></code> and 90% in <code><!-- subsumes_p90:start -->2.6 ms<!-- subsumes_p90:end --></code> (<code><!-- subsumes_python_p90:start -->3.0 ms<!-- subsumes_python_p90:end --></code> in Python).
+- **Fast enough to run on every commit.** Solves 50% of benchmark checks in <code><!-- subsumes_p50:start -->82.7 µs<!-- subsumes_p50:end --></code> and 90% in <code><!-- subsumes_p90:start -->1.9 ms<!-- subsumes_p90:end --></code> (<code><!-- subsumes_python_p90:start -->3.1 ms<!-- subsumes_python_p90:end --></code> in Python).
 - **More complete, with zero wrong answers:** decides **<!-- subsumes_correct:start -->93.5%<!-- subsumes_correct:end -->** of `subsumes-benchmark` with **<!-- subsumes_wrong:start -->0%<!-- subsumes_wrong:end --> incorrect verdicts**. Whenever the answer depends on something not modelled exactly, it returns `Unknown` with a reason rather than guessing.
 - **Concrete counterexamples:** every `No` verdict carries a JSON instance that is valid under B and rejected by A.
 - **[JSON Schema draft 2020-12](#schema-support)**, including recursive references, `oneOf`, `if`/`then`/`else` and `unevaluatedProperties`.
