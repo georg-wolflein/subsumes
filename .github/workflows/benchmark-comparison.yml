@@ -1,10 +1,11 @@
 name: Benchmark comparison
 
-# When https://github.com/georg-wolflein/subsumes-benchmark updates its comparison on main,
-# it can send this repository the event `comparison-updated` (optionally with `ref`, defaulting
-# to `main`). This workflow then regenerates `assets/benchmark-{light,dark}.svg` and the
-# marker-delimited benchmark sections of `README.md`, opening or updating a pull request on
-# `docs/benchmark-comparison`. Started by hand, it takes an optional git ref of
+# When https://github.com/georg-wolflein/subsumes-benchmark updates `comparison/comparison.json`
+# on main, it sends this repository the event `comparison-updated` (optionally with `ref`,
+# defaulting to `main`). This workflow regenerates `assets/benchmark-{light,dark}.svg` and the
+# marker-delimited benchmark sections of `README.md`, and pins `BENCHMARK_VERSION` in `Makefile`
+# when the comparison's corpus is a newer release version (`vX.Y.Z`), opening or updating a pull
+# request on `benchmark/update`. Started by hand, it takes an optional git ref of
 # `subsumes-benchmark`.
 #
 # It acts as a GitHub App: a pull request opened with this workflow's own token would not
@@ -31,7 +32,6 @@ jobs:
     permissions: {}
     env:
       REF: ${{ github.event.client_payload.ref || inputs.ref || 'main' }}
-      BRANCH: docs/benchmark-comparison
     steps:
       - name: Check the ref
         run: |
@@ -49,40 +49,66 @@ jobs:
           ref: main
           token: ${{ steps.app.outputs.token }}
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      - name: Regenerate benchmark charts and README sections
+      - name: Update benchmark pin, charts, and README sections
         id: update
         run: |
           source="https://raw.githubusercontent.com/$GITHUB_REPOSITORY_OWNER/subsumes-benchmark/$REF/comparison/comparison.json"
           curl --fail --silent --show-error --location "$source" --output "$RUNNER_TEMP/comparison.json"
           uv run --no-project scripts/benchmark_charts.py --source "$RUNNER_TEMP/comparison.json"
-          corpus="$(jq --raw-output .corpus "$RUNNER_TEMP/comparison.json")"
-          echo "corpus=$corpus" >> "$GITHUB_OUTPUT"
-          if git diff --quiet -- assets README.md; then
-            echo "Benchmark charts and README are already up to date for $corpus."
+          corpus="$(jq --raw-output .corpus "$RUNNER_TEMP/comparison.json" | tr -d '\r\n')"
+          pinned=false
+          if [[ "$corpus" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            version="${BASH_REMATCH[1]}"
+            current="$(sed -n 's/^BENCHMARK_VERSION := //p' Makefile)"
+            newest="$(printf '%s\n%s\n' "$current" "$version" | sort --version-sort | tail -n 1)"
+            if [ "$current" != "$version" ] && [ "$newest" = "$version" ]; then
+              sed -i "s/^BENCHMARK_VERSION := .*/BENCHMARK_VERSION := $version/" Makefile
+              pinned=true
+            fi
+          fi
+          docs_changed=false
+          if ! git diff --quiet -- assets README.md; then
+            docs_changed=true
+          fi
+          if [ "$pinned" = false ] && [ "$docs_changed" = false ]; then
+            echo "Benchmark pin, charts, and README are already up to date for $corpus."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git diff --stat -- assets README.md
+          git diff --stat -- Makefile assets README.md
           echo "changed=true" >> "$GITHUB_OUTPUT"
+          comparison_url="https://github.com/$GITHUB_REPOSITORY_OWNER/subsumes-benchmark/blob/$REF/comparison/comparison.json"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$pinned" = true ] && [ "$docs_changed" = true ]; then
+            title="build: pin benchmark to $version and update README results"
+            body="Pins the corpus in \`Makefile\` to [subsumes-benchmark $version](https://github.com/$GITHUB_REPOSITORY_OWNER/subsumes-benchmark/releases/tag/v$version) and updates the README benchmark charts and results from [comparison.json]($comparison_url). Opened by the [Benchmark comparison]($run_url) workflow."
+          elif [ "$pinned" = true ]; then
+            title="build: pin benchmark to $version"
+            body="Pins the corpus in \`Makefile\` to [subsumes-benchmark $version](https://github.com/$GITHUB_REPOSITORY_OWNER/subsumes-benchmark/releases/tag/v$version) from [comparison.json]($comparison_url). Opened by the [Benchmark comparison]($run_url) workflow."
+          else
+            title="docs: update README benchmark results for $corpus"
+            body="Updates the README benchmark charts and results from [subsumes-benchmark]($comparison_url) (\`$corpus\`). Opened by the [Benchmark comparison]($run_url) workflow."
+          fi
+          {
+            echo "title<<EOF"
+            echo "$title"
+            echo "EOF"
+            echo "body<<EOF"
+            echo "$body"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - name: Open or update the pull request
         if: steps.update.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          BOT: ${{ steps.app.outputs.app-slug }}[bot]
-          CORPUS: ${{ steps.update.outputs.corpus }}
-          OWNER: ${{ github.repository_owner }}
-        run: |
-          title="docs: update README benchmark results for $CORPUS"
-          body="Updates the README benchmark charts and results from [subsumes-benchmark](https://github.com/$GITHUB_REPOSITORY_OWNER/subsumes-benchmark/blob/$REF/comparison/comparison.json) (\`$CORPUS\`). Opened by the [Benchmark comparison]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) workflow."
-          git config user.name "$BOT"
-          git config user.email "$(gh api "/users/$BOT" --jq .id)+$BOT@users.noreply.github.com"
-          git switch --force-create "$BRANCH"
-          git add assets README.md
-          git commit --message "$title"
-          git push --force origin "$BRANCH"
-          number="$(gh pr list --base main --head "$BRANCH" --state open --json number,headRepositoryOwner --jq '[.[] | select(.headRepositoryOwner.login == env.OWNER) | .number] | first // ""')"
-          if [ -n "$number" ]; then
-            gh pr edit "$number" --title "$title" --body "$body"
-          else
-            gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"
-          fi
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ steps.app.outputs.token }}
+          base: main
+          branch: benchmark/update
+          add-paths: |
+            Makefile
+            assets
+            README.md
+          sign-commits: true
+          commit-message: ${{ steps.update.outputs.title }}
+          title: ${{ steps.update.outputs.title }}
+          body: ${{ steps.update.outputs.body }}
