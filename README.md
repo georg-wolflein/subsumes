@@ -145,7 +145,27 @@ To adjust the work budget or regular expression dialect:
 <details>
 <summary>Formats and regular expressions</summary>
 
-Supported formats are `date`, `time`, `date-time`, `duration`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `uuid`, `json-pointer` and `relative-json-pointer`. Checks that depend on leap seconds or lowercase durations such as `p1d` return `Unknown`.
+Of the formats that draft 2020-12 [defines](https://json-schema.org/draft/2020-12/json-schema-validation#section-7.3), these are supported (a check whose answer depends on an unchecked format or one of the exceptions returns `Unknown`):
+
+- [x] `date-time` (except second 60, which depends on leap seconds)
+- [x] `date`
+- [x] `time` (except second 60, which depends on leap seconds)
+- [x] `duration` (except lower-case letters such as `p1d`, which the ABNF grammar allows and validators reject)
+- [ ] `email`
+- [ ] `idn-email`
+- [ ] `hostname`
+- [ ] `idn-hostname`
+- [x] `ipv4`
+- [x] `ipv6`
+- [x] `uri`
+- [x] `uri-reference`
+- [ ] `iri`
+- [ ] `iri-reference`
+- [x] `uuid`
+- [ ] `uri-template`
+- [x] `json-pointer`
+- [x] `relative-json-pointer`
+- [ ] `regex`
 
 `pattern` and `patternProperties` use ECMA-262 with the `u` flag. For the Rust [`regex` dialect](https://docs.rs/regex/latest/regex/#syntax), which Pydantic uses by default, use `Checker::new().regex_dialect(RegexDialect::Rust)` in Rust or `subsumes(a, b, regex_dialect="rust")` in Python.
 
