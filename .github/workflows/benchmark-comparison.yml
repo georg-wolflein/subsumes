@@ -35,7 +35,7 @@ jobs:
     steps:
       - name: Check the ref
         run: |
-          if ! printf '%s\n' "$REF" | grep --quiet --extended-regexp '^[A-Za-z0-9._/-]+$'; then
+          if [[ ! "$REF" =~ ^[A-Za-z0-9._/-]+$ ]] || [[ "$REF" == *..* ]] || [[ "$REF" == /* ]] || [[ "$REF" == */ ]]; then
             echo "::error::'$REF' is no git ref"
             exit 1
           fi
@@ -70,6 +70,7 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT: ${{ steps.app.outputs.app-slug }}[bot]
           CORPUS: ${{ steps.update.outputs.corpus }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           title="docs: update README benchmark results for $CORPUS"
           body="Updates the README benchmark charts and results from [subsumes-benchmark](https://github.com/$GITHUB_REPOSITORY_OWNER/subsumes-benchmark/blob/$REF/comparison/comparison.json) (\`$CORPUS\`). Opened by the [Benchmark comparison]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) workflow."
@@ -79,7 +80,7 @@ jobs:
           git add assets README.md
           git commit --message "$title"
           git push --force origin "$BRANCH"
-          number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')"
+          number="$(gh pr list --base main --head "$BRANCH" --state open --json number,headRepositoryOwner --jq '[.[] | select(.headRepositoryOwner.login == env.OWNER) | .number] | first // ""')"
           if [ -n "$number" ]; then
             gh pr edit "$number" --title "$title" --body "$body"
           else

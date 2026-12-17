@@ -337,8 +337,10 @@ def _format_duration(seconds: float) -> str:
 
 def _format_percent(count: int, total: int, *, zero_decimal: bool = False) -> str:
     pct = 100.0 * count / total if total else 0.0
-    if count == 0 and not zero_decimal:
-        return "0%"
+    if count == 0:
+        return "0.0%" if zero_decimal else "0%"
+    if pct < 0.05:
+        return "<0.1%"
     return f"{pct:.1f}%"
 
 
@@ -546,9 +548,10 @@ def render_svg(comparison: Comparison, theme: Theme) -> str:
             f'      <circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.2" fill="{theme.accent}" '
             f'aria-hidden="true"/>'
         )
+        text_anchor, text_x = ("start", cx + 7) if cx < 95.0 else ("end", cx - 7)
         lines.append(
-            f'      <text x="{cx - 7:.1f}" y="{cy - 6:.1f}" font-size="9.5" font-weight="600" '
-            f'fill="{theme.accent}" text-anchor="end">'
+            f'      <text x="{text_x:.1f}" y="{cy - 6:.1f}" font-size="9.5" font-weight="600" '
+            f'fill="{theme.accent}" text-anchor="{text_anchor}">'
             f"{CALLOUT_PERCENT}% in {escape(dur)}</text>"
         )
 
@@ -580,15 +583,15 @@ def render_svg(comparison: Comparison, theme: Theme) -> str:
             lines.append(
                 f'      <text x="{text_x:.1f}" y="{text_y:.1f}" font-size="10" font-weight="700" '
                 f'fill="{theme.ink}">{escape(run.label)} '
-                f'<tspan font-weight="600">{corr_str}</tspan> '
-                f'<tspan fill="{wrong_color}">· {wrong_str} wrong</tspan></text>'
+                f'<tspan font-weight="600">{escape(corr_str)}</tspan> '
+                f'<tspan fill="{wrong_color}">· {escape(wrong_str)} wrong</tspan></text>'
             )
         else:
             wrong_color = theme.wrong_text if run.outcomes.wrong > 0 else theme.muted
             lines.append(
                 f'      <text x="{text_x:.1f}" y="{text_y:.1f}" font-size="10" '
-                f'fill="{theme.sub}">{escape(run.label)} {corr_str} '
-                f'<tspan fill="{wrong_color}">· {wrong_str} wrong</tspan></text>'
+                f'fill="{theme.sub}">{escape(run.label)} {escape(corr_str)} '
+                f'<tspan fill="{wrong_color}">· {escape(wrong_str)} wrong</tspan></text>'
             )
 
     lines.extend(["    </g>", "  </g>", "</svg>", ""])
@@ -662,41 +665,33 @@ def render_benchmark_table(comparison: Comparison) -> str:
     return "\n".join(rows)
 
 
-def render_benchmark_speed(comparison: Comparison) -> str:
-    """Render the speed highlight bullet from the hero runs."""
+def _require_time(run: CheckerRun, percent: int) -> str:
+    seconds = run.time_at_percent(percent)
+    if seconds is None:
+        raise ValueError(f"{run.name} did not reach {percent}% of the corpus")
+    return _format_duration(seconds)
+
+
+def render_readme_parts(comparison: Comparison) -> Mapping[str, str]:
+    """Build all marker replacements for README.md from ``comparison``."""
     hero = comparison.hero
-    p50 = hero.time_at_percent(50)
-    p90 = hero.time_at_percent(90)
+    if hero.outcomes.wrong > 0:
+        raise ValueError(
+            f"{hero.name} has {hero.outcomes.wrong} wrong verdicts; "
+            "update the README 'zero wrong answers' highlight before syncing"
+        )
     python_hero = comparison.run_by_name(HERO_PYTHON_NAME)
-    py_p90 = python_hero.time_at_percent(90) if python_hero is not None else None
-    if p50 is not None and p90 is not None:
-        py_suffix = f" (`{_format_duration(py_p90)}` in Python)" if py_p90 is not None else ""
-        return (
-            f"**Fast enough to run on every commit.** Solves 50% of benchmark checks in "
-            f"`{_format_duration(p50)}` and 90% in `{_format_duration(p90)}`{py_suffix}."
-        )
-    if p50 is not None:
-        return (
-            f"**Fast enough to run on every commit.** Solves 50% of benchmark checks in "
-            f"`{_format_duration(p50)}`."
-        )
-    return "**Fast enough to run on every commit.**"
-
-
-def render_benchmark_accuracy(comparison: Comparison) -> str:
-    """Render the coverage/soundness highlight lead-in from the hero run."""
-    hero = comparison.hero
-    corr = _format_percent(hero.outcomes.correct, comparison.labelled_tasks)
-    wrong = _format_percent(hero.outcomes.wrong, comparison.labelled_tasks)
-    if hero.outcomes.wrong == 0:
-        return (
-            f"**More complete, with zero wrong answers:** decides **{corr}** of "
-            f"`subsumes-benchmark` with **{wrong} incorrect verdicts**"
-        )
-    return (
-        f"**More complete:** decides **{corr}** of `subsumes-benchmark` "
-        f"({wrong} incorrect verdicts)"
-    )
+    if python_hero is None:
+        raise ValueError(f"missing {HERO_PYTHON_NAME!r} run in comparison.json")
+    return {
+        "benchmark_caption": render_benchmark_caption(comparison),
+        "benchmark_table": render_benchmark_table(comparison),
+        "subsumes_p50": _require_time(hero, 50),
+        "subsumes_p90": _require_time(hero, 90),
+        "subsumes_python_p90": _require_time(python_hero, 90),
+        "subsumes_correct": _format_percent(hero.outcomes.correct, comparison.labelled_tasks),
+        "subsumes_wrong": _format_percent(hero.outcomes.wrong, comparison.labelled_tasks),
+    }
 
 
 def replace_part(text: str, part: str, content: str, readme_path: Path) -> str:
@@ -722,14 +717,8 @@ def replace_part(text: str, part: str, content: str, readme_path: Path) -> str:
 
 def render_readme(readme_text: str, comparison: Comparison, readme_path: Path) -> str:
     """Return ``readme_text`` with all dynamic benchmark parts refreshed."""
-    parts: Mapping[str, str] = {
-        "benchmark_caption": render_benchmark_caption(comparison),
-        "benchmark_table": render_benchmark_table(comparison),
-        "benchmark_speed": render_benchmark_speed(comparison),
-        "benchmark_accuracy": render_benchmark_accuracy(comparison),
-    }
     updated = readme_text
-    for part, content in parts.items():
+    for part, content in render_readme_parts(comparison).items():
         updated = replace_part(updated, part, content, readme_path)
     return updated
 

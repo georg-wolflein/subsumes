@@ -58,9 +58,9 @@ If it does, A _subsumes_ B. Use it to verify that a schema change is backward co
 
 ## Highlights
 
-- <!-- benchmark_speed:start -->**Fast enough to run on every commit.** Solves 50% of benchmark checks in `105 µs` and 90% in `2.6 ms` (`3.0 ms` in Python).<!-- benchmark_speed:end -->
-- <!-- benchmark_accuracy:start -->**More complete, with zero wrong answers:** decides **93.5%** of `subsumes-benchmark` with **0% incorrect verdicts**<!-- benchmark_accuracy:end -->. Whenever the answer depends on something not modelled exactly, it returns `Unknown` with a reason rather than guessing.
-- **Concrete counterexamples:** every `No` verdict carries a minimal JSON instance that is valid under B and rejected by A.
+- **Fast enough to run on every commit.** Solves 50% of benchmark checks in <code><!-- subsumes_p50:start -->105 µs<!-- subsumes_p50:end --></code> and 90% in <code><!-- subsumes_p90:start -->2.6 ms<!-- subsumes_p90:end --></code> (<code><!-- subsumes_python_p90:start -->3.0 ms<!-- subsumes_python_p90:end --></code> in Python).
+- **More complete, with zero wrong answers:** decides **<!-- subsumes_correct:start -->93.5%<!-- subsumes_correct:end -->** of `subsumes-benchmark` with **<!-- subsumes_wrong:start -->0%<!-- subsumes_wrong:end --> incorrect verdicts**. Whenever the answer depends on something not modelled exactly, it returns `Unknown` with a reason rather than guessing.
+- **Concrete counterexamples:** every `No` verdict carries a JSON instance that is valid under B and rejected by A.
 - **[JSON Schema draft 2020-12](#schema-support)**, including recursive references, `oneOf`, `if`/`then`/`else` and `unevaluatedProperties`.
 - **Pure Rust** with no external solver. The Python package wraps the same engine with no Python dependencies, ready to check [Pydantic](https://docs.pydantic.dev/) models via `Model.model_json_schema()`.
 
