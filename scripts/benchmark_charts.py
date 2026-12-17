@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Generate README benchmark SVGs from subsumes-benchmark's comparison.json.
+"""Generate README benchmark SVGs and dynamic README sections from comparison.json.
 
-Reads a ``comparison.json`` file (from a local path or URL) and writes light and dark
+Reads a ``comparison.json`` file (from a local path or URL), writes light and dark
 transparent-background SVGs showing a survival/CDF curve of tasks solved correctly over
-time alongside each checker's wrong-verdict rate.
+time alongside each checker's wrong-verdict rate, and updates the marker-delimited
+benchmark sections in ``README.md``.
 """
 
 import argparse
 import json
 import math
+import re
+import sys
 import urllib.request
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -16,22 +19,25 @@ from html import escape
 from pathlib import Path
 from typing import Literal, Self, assert_never
 
+BENCHMARK_REPO = "https://github.com/georg-wolflein/subsumes-benchmark"
 DEFAULT_SOURCE = (
     "https://raw.githubusercontent.com/georg-wolflein/subsumes-benchmark/"
     "main/comparison/comparison.json"
 )
 DEFAULT_OUT = Path("assets")
+DEFAULT_README = Path("README.md")
 HERO_NAME = "subsumes"
+HERO_PYTHON_NAME = "subsumes-python"
 THOUSANDTHS = 1000
 CALLOUT_PERCENT = 90
 
-# Short display labels so the right label column stays compact.
+# Short display labels so the right label column of the SVG stays compact.
 SHORT_LABELS: Mapping[str, str] = {
     "confluent": "Confluent",
 }
 
-# Language-binding duplicates omitted from the main README comparison.
-EXCLUDED_RUNS: frozenset[str] = frozenset({"subsumes-python", "jsoncompat-python"})
+# Language-binding duplicates omitted from the SVG curve (still shown in the results table).
+CHART_EXCLUDED_RUNS: frozenset[str] = frozenset({"subsumes-python", "jsoncompat-python"})
 
 type Appearance = Literal["light", "dark"]
 type Unit = Literal["us", "ms", "s"]
@@ -154,7 +160,10 @@ class CheckerRun:
 
     name: str
     label: str
+    full_label: str
+    variant: str | None
     version: str
+    homepage: str | None
     outcomes: Outcomes
     seconds_to_solve: Sequence[float]
 
@@ -162,6 +171,18 @@ class CheckerRun:
     def is_hero(self) -> bool:
         """Whether this run is the featured checker."""
         return self.name == HERO_NAME
+
+    @property
+    def is_subsumes(self) -> bool:
+        """Whether this run is any variant of subsumes."""
+        return self.full_label == HERO_NAME
+
+    @property
+    def table_name(self) -> str:
+        """Display name for the Markdown results table."""
+        if self.variant is not None:
+            return f"{self.full_label} ({self.variant})"
+        return self.full_label
 
     def time_at_percent(self, percent: int) -> float | None:
         """Return the seconds needed to solve ``percent``% of labelled tasks, or None."""
@@ -175,7 +196,12 @@ class CheckerRun:
         """Parse a single checker run from a JSON mapping."""
         name = _as_str(raw["name"])
         checker = _as_mapping(raw["checker"])
-        label = SHORT_LABELS.get(name, _as_str(checker["label"]))
+        full_label = _as_str(checker["label"])
+        label = SHORT_LABELS.get(name, full_label)
+        raw_variant = checker.get("variant")
+        variant = _as_str(raw_variant) if raw_variant is not None else None
+        raw_homepage = checker.get("homepage")
+        homepage = _as_str(raw_homepage) if raw_homepage is not None else None
         raw_times = raw["seconds_to_solve"]
         if not isinstance(raw_times, list):
             raise TypeError("seconds_to_solve must be a list")
@@ -183,7 +209,10 @@ class CheckerRun:
         return cls(
             name=name,
             label=label,
+            full_label=full_label,
+            variant=variant,
             version=_as_str(checker["version"]),
+            homepage=homepage,
             outcomes=Outcomes.from_json(_as_mapping(raw["outcomes"])),
             seconds_to_solve=times,
         )
@@ -191,11 +220,31 @@ class CheckerRun:
 
 @dataclass(frozen=True)
 class Comparison:
-    """Parsed subset of ``comparison.json`` needed for the README chart."""
+    """Parsed subset of ``comparison.json`` needed for the README chart and text."""
 
     corpus: str
     labelled_tasks: int
     runs: Sequence[CheckerRun]
+
+    @property
+    def chart_runs(self) -> Sequence[CheckerRun]:
+        """Runs included as curves in the benchmark SVG."""
+        return tuple(run for run in self.runs if run.name not in CHART_EXCLUDED_RUNS)
+
+    @property
+    def hero(self) -> CheckerRun:
+        """Return the featured checker run."""
+        for run in self.runs:
+            if run.is_hero:
+                return run
+        raise ValueError(f"missing {HERO_NAME!r} run in comparison.json")
+
+    def run_by_name(self, name: str) -> CheckerRun | None:
+        """Return the run matching ``name``, or None if absent."""
+        for run in self.runs:
+            if run.name == name:
+                return run
+        return None
 
     @classmethod
     def from_json(cls, raw: Mapping[str, object]) -> Self:
@@ -203,11 +252,7 @@ class Comparison:
         raw_runs = raw["runs"]
         if not isinstance(raw_runs, list):
             raise TypeError("runs must be a list")
-        runs = tuple(
-            CheckerRun.from_json(_as_mapping(item))
-            for item in raw_runs
-            if _as_str(_as_mapping(item)["name"]) not in EXCLUDED_RUNS
-        )
+        runs = tuple(CheckerRun.from_json(_as_mapping(item)) for item in raw_runs)
         return cls(
             corpus=_as_str(raw["corpus"]),
             labelled_tasks=_as_int(raw["labelled_tasks"]),
@@ -287,21 +332,27 @@ def _format_duration(seconds: float) -> str:
     suffix = _unit_suffix(unit)
     if scaled >= 100:
         return f"{scaled:.0f} {suffix}"
-    if scaled >= 10:
-        return f"{scaled:.1f} {suffix}"
     return f"{scaled:.1f} {suffix}"
 
 
-def _format_percent(count: int, total: int) -> str:
+def _format_percent(count: int, total: int, *, zero_decimal: bool = False) -> str:
     pct = 100.0 * count / total if total else 0.0
-    if count == 0:
+    if count == 0 and not zero_decimal:
         return "0%"
     return f"{pct:.1f}%"
 
 
 def _accuracy_order(runs: Sequence[CheckerRun]) -> Sequence[CheckerRun]:
     return tuple(
-        sorted(runs, key=lambda r: (-r.outcomes.correct, r.outcomes.wrong, r.label.casefold()))
+        sorted(
+            runs,
+            key=lambda r: (
+                -r.outcomes.correct,
+                r.outcomes.wrong,
+                r.time_at_percent(50) if r.time_at_percent(50) is not None else float("inf"),
+                r.table_name.casefold(),
+            ),
+        )
     )
 
 
@@ -403,7 +454,7 @@ def render_svg(comparison: Comparison, theme: Theme) -> str:
     plot_w = 372.0
     plot_h = 184.0
 
-    runs = _accuracy_order(comparison.runs)
+    runs = _accuracy_order(comparison.chart_runs)
     total = comparison.labelled_tasks
     title = f"subsumes benchmark ({comparison.corpus})"
     desc = _build_description(comparison, runs)
@@ -544,8 +595,147 @@ def render_svg(comparison: Comparison, theme: Theme) -> str:
     return "\n".join(lines)
 
 
+def _bold_if(text: str, condition: bool) -> str:
+    return f"**{text}**" if condition else text
+
+
+def render_benchmark_caption(comparison: Comparison) -> str:
+    """Render the centered caption under the README benchmark chart."""
+    corpus = comparison.corpus
+    if re.fullmatch(r"v\d+\.\d+\.\d+", corpus):
+        version_html = (
+            f'<a href="{BENCHMARK_REPO}/releases/tag/{escape(corpus)}">'
+            f"<code>{escape(corpus)}</code></a>"
+        )
+    else:
+        version_html = f"<code>{escape(corpus)}</code>"
+    return (
+        '<p align="center">\n'
+        f'  <i>Measured on <a href="{BENCHMARK_REPO}">subsumes-benchmark</a> '
+        f"({version_html}, {comparison.labelled_tasks:,} labelled "
+        "draft 2020-12 schema pairs).</i>\n"
+        "</p>"
+    )
+
+
+def render_benchmark_table(comparison: Comparison) -> str:
+    """Render the Markdown comparison table for README.md."""
+    runs = _accuracy_order(comparison.runs)
+    total = comparison.labelled_tasks
+    best_correct = max((run.outcomes.correct for run in runs), default=0)
+    best_wrong = min((run.outcomes.wrong for run in runs), default=0)
+    p50_values = [t for run in runs if (t := run.time_at_percent(50)) is not None]
+    p90_values = [t for run in runs if (t := run.time_at_percent(90)) is not None]
+    best_p50 = min(p50_values) if p50_values else None
+    best_p90 = min(p90_values) if p90_values else None
+
+    rows = [
+        "| Checker | Version | Correct | Wrong | 50% within | 90% within |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for run in runs:
+        if run.is_subsumes:
+            checker_cell = f"**{run.table_name}**"
+        elif run.homepage is not None:
+            checker_cell = f"[{run.table_name}]({run.homepage})"
+        else:
+            checker_cell = run.table_name
+
+        corr_cell = _bold_if(
+            _format_percent(run.outcomes.correct, total, zero_decimal=True),
+            run.outcomes.correct == best_correct,
+        )
+        wrong_cell = _bold_if(
+            _format_percent(run.outcomes.wrong, total, zero_decimal=True),
+            run.outcomes.wrong == best_wrong,
+        )
+
+        p50 = run.time_at_percent(50)
+        p50_cell = _bold_if(_format_duration(p50), p50 == best_p50) if p50 is not None else "—"
+        p90 = run.time_at_percent(90)
+        p90_cell = _bold_if(_format_duration(p90), p90 == best_p90) if p90 is not None else "—"
+
+        rows.append(
+            f"| {checker_cell} | {run.version} | {corr_cell} | {wrong_cell} "
+            f"| {p50_cell} | {p90_cell} |"
+        )
+    return "\n".join(rows)
+
+
+def render_benchmark_speed(comparison: Comparison) -> str:
+    """Render the speed highlight bullet from the hero runs."""
+    hero = comparison.hero
+    p50 = hero.time_at_percent(50)
+    p90 = hero.time_at_percent(90)
+    python_hero = comparison.run_by_name(HERO_PYTHON_NAME)
+    py_p90 = python_hero.time_at_percent(90) if python_hero is not None else None
+    if p50 is not None and p90 is not None:
+        py_suffix = f" (`{_format_duration(py_p90)}` in Python)" if py_p90 is not None else ""
+        return (
+            f"**Fast enough to run on every commit.** Solves 50% of benchmark checks in "
+            f"`{_format_duration(p50)}` and 90% in `{_format_duration(p90)}`{py_suffix}."
+        )
+    if p50 is not None:
+        return (
+            f"**Fast enough to run on every commit.** Solves 50% of benchmark checks in "
+            f"`{_format_duration(p50)}`."
+        )
+    return "**Fast enough to run on every commit.**"
+
+
+def render_benchmark_accuracy(comparison: Comparison) -> str:
+    """Render the coverage/soundness highlight lead-in from the hero run."""
+    hero = comparison.hero
+    corr = _format_percent(hero.outcomes.correct, comparison.labelled_tasks)
+    wrong = _format_percent(hero.outcomes.wrong, comparison.labelled_tasks)
+    if hero.outcomes.wrong == 0:
+        return (
+            f"**More complete, with zero wrong answers:** decides **{corr}** of "
+            f"`subsumes-benchmark` with **{wrong} incorrect verdicts**"
+        )
+    return (
+        f"**More complete:** decides **{corr}** of `subsumes-benchmark` "
+        f"({wrong} incorrect verdicts)"
+    )
+
+
+def replace_part(text: str, part: str, content: str, readme_path: Path) -> str:
+    """Replace the text between ``<!-- <part>:start -->`` and ``<!-- <part>:end -->``."""
+    stripped = content.strip("\n")
+    if not stripped:
+        raise ValueError(f"there is nothing to put into the part {part}")
+    start, end = f"<!-- {part}:start -->", f"<!-- {part}:end -->"
+    if text.count(start) != 1 or text.count(end) != 1 or text.index(end) < text.index(start):
+        raise ValueError(
+            f"{readme_path} must contain '{start}' and '{end}' once each, in that order"
+        )
+    before, rest = text.split(start)
+    old, after = rest.split(end)
+    if old.startswith("\n"):
+        replacement = f"\n\n{stripped}\n\n"
+    elif "\n" in stripped:
+        raise ValueError(f"the part {part} stands within a line, and multi-line content was given")
+    else:
+        replacement = stripped
+    return f"{before}{start}{replacement}{end}{after}"
+
+
+def render_readme(readme_text: str, comparison: Comparison, readme_path: Path) -> str:
+    """Return ``readme_text`` with all dynamic benchmark parts refreshed."""
+    parts: Mapping[str, str] = {
+        "benchmark_caption": render_benchmark_caption(comparison),
+        "benchmark_table": render_benchmark_table(comparison),
+        "benchmark_speed": render_benchmark_speed(comparison),
+        "benchmark_accuracy": render_benchmark_accuracy(comparison),
+    }
+    updated = readme_text
+    for part, content in parts.items():
+        updated = replace_part(updated, part, content, readme_path)
+    return updated
+
+
 def main(argv: Sequence[str] | None = None) -> None:
-    """CLI entry point for regenerating the README benchmark SVGs."""
+    """CLI entry point for regenerating benchmark SVGs and dynamic README sections."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--source",
@@ -558,14 +748,55 @@ def main(argv: Sequence[str] | None = None) -> None:
         default=DEFAULT_OUT,
         help="Directory to write benchmark-light.svg and benchmark-dark.svg into",
     )
+    parser.add_argument(
+        "--readme",
+        type=Path,
+        default=DEFAULT_README,
+        help="Path to README.md whose benchmark markers should be updated",
+    )
+    parser.add_argument(
+        "--no-readme",
+        action="store_true",
+        help="Only write the SVG files and leave README.md untouched",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Exit with a non-zero status if generated files differ from disk",
+    )
     args = parser.parse_args(argv)
 
     comparison = Comparison.load(args.source)
-    args.out.mkdir(parents=True, exist_ok=True)
+    stale: list[Path] = []
+
+    if not args.check:
+        args.out.mkdir(parents=True, exist_ok=True)
     for theme in THEMES:
         target = args.out / theme.filename
-        target.write_text(render_svg(comparison, theme), encoding="utf-8")
-        print(f"wrote {target} ({comparison.corpus}, {comparison.labelled_tasks:,} labelled tasks)")
+        rendered = render_svg(comparison, theme)
+        existing = target.read_text(encoding="utf-8") if target.exists() else None
+        if existing != rendered:
+            stale.append(target)
+            if not args.check:
+                target.write_text(rendered, encoding="utf-8")
+                print(
+                    f"wrote {target} ({comparison.corpus}, "
+                    f"{comparison.labelled_tasks:,} labelled tasks)"
+                )
+
+    if not args.no_readme:
+        readme_path: Path = args.readme
+        existing_readme = readme_path.read_text(encoding="utf-8")
+        updated_readme = render_readme(existing_readme, comparison, readme_path)
+        if updated_readme != existing_readme:
+            stale.append(readme_path)
+            if not args.check:
+                readme_path.write_text(updated_readme, encoding="utf-8")
+                print(f"updated {readme_path} ({comparison.corpus})")
+
+    if args.check and stale:
+        files = ", ".join(str(path) for path in stale)
+        sys.exit(f"out of date with {args.source}: {files}; run `make benchmark-charts` to update")
 
 
 if __name__ == "__main__":

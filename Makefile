@@ -56,5 +56,5 @@ benchmark:  ## run the library of the working tree over the corpus in benchmark/
 benchmark-comment:  ## hold that run against the run that DIFF names and write target/benchmark-comment.md
 	$(BENCHMARK) diff target/results/harness $(DIFF) --lost-hint '$(LOST_HINT)' --out target/benchmark-comment.md
 
-benchmark-charts:  ## regenerate assets/benchmark-{light,dark}.svg from subsumes-benchmark's comparison.json
+benchmark-charts:  ## regenerate benchmark SVGs and dynamic README sections from subsumes-benchmark's comparison.json
 	uv run --no-project scripts/benchmark_charts.py

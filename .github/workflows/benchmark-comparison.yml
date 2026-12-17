@@ -1,0 +1,87 @@
+name: Benchmark comparison
+
+# When https://github.com/georg-wolflein/subsumes-benchmark updates its comparison on main,
+# it can send this repository the event `comparison-updated` (optionally with `ref`, defaulting
+# to `main`). This workflow then regenerates `assets/benchmark-{light,dark}.svg` and the
+# marker-delimited benchmark sections of `README.md`, opening or updating a pull request on
+# `docs/benchmark-comparison`. Started by hand, it takes an optional git ref of
+# `subsumes-benchmark`.
+#
+# It acts as a GitHub App: a pull request opened with this workflow's own token would not
+# start the checks that a merge requires.
+on:
+  repository_dispatch:
+    types: [comparison-updated]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref of subsumes-benchmark to read comparison/comparison.json from
+        required: false
+        default: main
+        type: string
+
+permissions: {}
+
+concurrency: benchmark-comparison
+
+jobs:
+  update:
+    if: vars.PR_BOT_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      REF: ${{ github.event.client_payload.ref || inputs.ref || 'main' }}
+      BRANCH: docs/benchmark-comparison
+    steps:
+      - name: Check the ref
+        run: |
+          if ! printf '%s\n' "$REF" | grep --quiet --extended-regexp '^[A-Za-z0-9._/-]+$'; then
+            echo "::error::'$REF' is no git ref"
+            exit 1
+          fi
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        id: app
+        with:
+          client-id: ${{ vars.PR_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.PR_BOT_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          token: ${{ steps.app.outputs.token }}
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Regenerate benchmark charts and README sections
+        id: update
+        run: |
+          source="https://raw.githubusercontent.com/$GITHUB_REPOSITORY_OWNER/subsumes-benchmark/$REF/comparison/comparison.json"
+          curl --fail --silent --show-error --location "$source" --output "$RUNNER_TEMP/comparison.json"
+          uv run --no-project scripts/benchmark_charts.py --source "$RUNNER_TEMP/comparison.json"
+          corpus="$(jq --raw-output .corpus "$RUNNER_TEMP/comparison.json")"
+          echo "corpus=$corpus" >> "$GITHUB_OUTPUT"
+          if git diff --quiet -- assets README.md; then
+            echo "Benchmark charts and README are already up to date for $corpus."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --stat -- assets README.md
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Open or update the pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          CORPUS: ${{ steps.update.outputs.corpus }}
+        run: |
+          title="docs: update README benchmark results for $CORPUS"
+          body="Updates the README benchmark charts and results from [subsumes-benchmark](https://github.com/$GITHUB_REPOSITORY_OWNER/subsumes-benchmark/blob/$REF/comparison/comparison.json) (\`$CORPUS\`). Opened by the [Benchmark comparison]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) workflow."
+          git config user.name "$BOT"
+          git config user.email "$(gh api "/users/$BOT" --jq .id)+$BOT@users.noreply.github.com"
+          git switch --force-create "$BRANCH"
+          git add assets README.md
+          git commit --message "$title"
+          git push --force origin "$BRANCH"
+          number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"
+          fi
