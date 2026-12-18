@@ -57,8 +57,20 @@ jobs:
       # `python/LICENSE` is a link to the licence of the repository. A checkout that does not
       # make links would put the path of the link into the wheel in place of the text.
       - name: Check that the wheel carries the licence
-        shell: bash
-        run: unzip -p python/dist/*.whl '*.dist-info/licenses/LICENSE' | cmp - LICENSE
+        shell: python
+        run: |
+          from pathlib import Path
+          import zipfile
+
+          [wheel] = Path("python/dist").glob("*.whl")
+          with zipfile.ZipFile(wheel) as archive:
+              [licence] = [
+                  name
+                  for name in archive.namelist()
+                  if name.endswith(".dist-info/licenses/LICENSE")
+              ]
+              content = archive.read(licence)
+          assert content == Path("LICENSE").read_bytes(), content
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         if: ${{ matrix.test }}
       # The tests run against the wheel as it was built, on the oldest Python that the
