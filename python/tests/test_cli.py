@@ -90,10 +90,14 @@ def test_regex_dialect_controls_the_comparison(capsys: pytest.CaptureFixture[str
         ("--regex-dialect", "pcre"),
     ],
 )
-def test_invalid_options(option: str, value: str) -> None:
+def test_invalid_options(option: str, value: str, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as error:
         main(["check", "old.json", "new.json", option, value])
     assert error.value.code == 2
+    if option == "--budget":
+        assert (
+            "expected a whole number between 0 and 18446744073709551615" in capsys.readouterr().err
+        )
 
 
 @pytest.mark.parametrize("path", ["missing.json", "bad.json"])
@@ -181,6 +185,65 @@ def test_diff_matches_overlapping_globs_once_and_accepts_leading_dashes(
     assert capsys.readouterr().out.splitlines() == [
         "-schema.json: new file, nothing to compare it with",
         "a space.json: new file, nothing to compare it with",
+        "Compatibility (backward): passes",
+    ]
+
+
+def test_diff_skips_links_in_the_commit_and_the_working_tree(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    git("init", "--quiet")
+    git("config", "core.symlinks", "true")
+    try:
+        Path("link.json").symlink_to("old.json")
+    except OSError as error:
+        pytest.skip(f"Cannot create symlinks on this system: {error}")
+    git("add", "old.json", "link.json")
+    git("commit", "-m", "tracked link")
+    Path("other.json").symlink_to("old.json")
+    assert main(["diff", "link.json", "other.json"]) == 0
+    assert capsys.readouterr().out.startswith("No schema changed.")
+
+
+def test_diff_skips_a_symlinked_directory_in_a_pattern(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Path("checkout").mkdir()
+    monkeypatch.chdir("checkout")
+    git("init", "--quiet")
+    git("commit", "--allow-empty", "-m", "before")
+    try:
+        Path("schemas").symlink_to("..", target_is_directory=True)
+    except OSError as error:
+        pytest.skip(f"Cannot create symlinks on this system: {error}")
+    assert main(["diff", "schemas/*.json"]) == 0
+    assert capsys.readouterr().out.startswith("No schema changed.")
+
+
+def test_diff_skips_a_gitlink_and_its_checkout(capsys: pytest.CaptureFixture[str]) -> None:
+    git("init", "--quiet")
+    git("init", "--quiet", "schemas/sub")
+    Path("schemas/sub/s.json").write_text("true")
+    git("-C", "schemas/sub", "add", "s.json")
+    git("-C", "schemas/sub", "commit", "-m", "schema")
+    git("add", "schemas/sub")
+    git("commit", "-m", "gitlink")
+    assert main(["diff", "schemas/**"]) == 0
+    assert capsys.readouterr().out.startswith("No schema changed.")
+
+
+def test_diff_descends_into_matching_folders_for_generated_files(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    git("init", "--quiet")
+    git("commit", "--allow-empty", "-m", "before")
+    Path("schemas/api/v1").mkdir(parents=True)
+    Path("schemas/api/v1/response.json").write_text("true")
+    Path("schemas/request.json").write_text("true")
+    assert main(["diff", "schemas/**"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "schemas/api/v1/response.json: new file, nothing to compare it with",
+        "schemas/request.json: new file, nothing to compare it with",
         "Compatibility (backward): passes",
     ]
 

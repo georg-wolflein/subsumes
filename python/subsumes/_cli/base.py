@@ -42,9 +42,13 @@ class Base:
         return cls(directory, commit.decode().strip())
 
     def paths(self) -> Sequence[str]:
-        """Every file of the commit below the folder, with ``/`` between the parts."""
-        listed = git(self.directory, "ls-tree", "-r", "-z", "--name-only", self.commit)
-        return [path.decode(errors="surrogateescape") for path in listed.split(b"\0") if path]
+        """Only regular files, excluding symlinks and submodule commits."""
+        listed = git(self.directory, "ls-tree", "-r", "-z", self.commit)
+        return [
+            record.split(b"\t", 1)[1].decode(errors="surrogateescape")
+            for record in listed.split(b"\0")
+            if record.startswith((b"100644 ", b"100755 "))
+        ]
 
     def read(self, path: str) -> bytes:
         """What the file at ``path`` holds in the commit."""
@@ -53,12 +57,7 @@ class Base:
     def changes(self, patterns: Sequence[str], settings: Settings) -> Sequence[Entry]:
         """Compare matching files, including untracked schemas generated in the checkout."""
         before = {path for path in self.paths() if matches(path, patterns)}
-        now = {
-            path.relative_to(self.directory).as_posix()
-            for pattern in patterns
-            for path in self.directory.glob(pattern, case_sensitive=True)
-            if path.is_file() and ".git" not in path.relative_to(self.directory).parts
-        }
+        now = self._working_files(patterns)
         entries: list[Entry] = []
         for path in sorted(before | now):
             old = self.read(path) if path in before else None
@@ -67,6 +66,30 @@ class Base:
             if entry is not None:
                 entries.append(entry)
         return entries
+
+    def _working_files(self, patterns: Sequence[str]) -> set[str]:
+        """Walk only matching folders, without following links or entering other checkouts."""
+        found: set[str] = set()
+        for root, dirs, files in self.directory.walk():
+            if root != self.directory and (".git" in dirs or ".git" in files):
+                dirs.clear()
+                continue
+            relative = root.relative_to(self.directory)
+            dirs[:] = [
+                name
+                for name in dirs
+                if name != ".git"
+                and matches((relative / name).as_posix(), patterns, directory=True)
+                and not (root / name).is_junction()
+            ]
+            # Path.walk lists symlinks to directories among the files.
+            for name in files:
+                path = (relative / name).as_posix()
+                if name != ".git" and matches(path, patterns):
+                    file = root / name
+                    if not file.is_symlink() and file.is_file():
+                        found.add(path)
+        return found
 
 
 def patterns(values: Sequence[str]) -> Sequence[str]:
@@ -85,21 +108,23 @@ def patterns(values: Sequence[str]) -> Sequence[str]:
             raise ValueError(f"the pattern {value!r} must be relative to the checkout")
         if any("**" in part and part != "**" for part in path.parts):
             raise ValueError("** must be a whole path component")
-        # On Python 3.12 a trailing ** matches only directories.
+        # A trailing ** also matches the folder itself. Require a file beneath it.
         result.append((path / "*" if path.name == "**" else path).as_posix())
     if not result:
         raise ValueError("expected at least one file pattern")
     return result
 
 
-def matches(path: str, patterns: Sequence[str]) -> bool:
-    """Match a Git path from the start, including ** on Python 3.12."""
+def matches(path: str, patterns: Sequence[str], *, directory: bool = False) -> bool:
+    """Does a pattern match the file, or could it match a file below the directory?"""
     parts = path.split("/")
     for pattern in patterns:
         # Keep the possible positions after each component. A ** can consume any
         # number of components, including zero, starting at the earliest position.
         positions = {0}
         for component in pattern.split("/"):
+            if directory and len(parts) in positions:
+                return True
             if component == "**":
                 positions = set(range(min(positions), len(parts) + 1))
             else:
@@ -108,6 +133,6 @@ def matches(path: str, patterns: Sequence[str]) -> bool:
                 }
             if not positions:
                 break
-        if len(parts) in positions:
+        if not directory and len(parts) in positions:
             return True
     return False

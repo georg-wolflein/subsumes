@@ -22,7 +22,10 @@ type Compatibility = Literal["backward", "forward", "full", "none"]
 type OnUnknown = Literal["fail", "warn"]
 """What a required question without an answer does."""
 
-type Level = Literal["passes", "warns", "fails"]
+type Severity = Literal["warns", "fails"]
+"""The outcomes that warrant a finding."""
+
+type Level = Literal["passes"] | Severity
 """What an outcome means for the policy."""
 
 

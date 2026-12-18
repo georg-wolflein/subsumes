@@ -15,7 +15,7 @@ from subsumes._cli.compare import (
     Outcome,
     Undecided,
 )
-from subsumes._cli.policy import Compatibility, Level, Policy
+from subsumes._cli.policy import Compatibility, Level, Policy, Severity
 
 QUESTION: dict[Direction, str] = {
     "backward": "accepts everything it did",
@@ -57,11 +57,11 @@ def describe(entry: Entry) -> Sequence[str]:
     return [line.replace("\r", "\\r").replace("\n", "\\n") for line in lines]
 
 
-def findings(entry: Entry, policy: Policy, *, limit: int = 200) -> Sequence[tuple[Level, str]]:
+def findings(entry: Entry, policy: Policy, *, limit: int = 200) -> Sequence[tuple[Severity, str]]:
     """Warnings and failures for a file, with examples cut after ``limit`` characters."""
     match entry:
         case Changed():
-            found: list[tuple[Level, str]] = []
+            found: list[tuple[Severity, str]] = []
             for direction, outcome in entry.outcomes().items():
                 level = policy.level(direction, outcome)
                 if level != "passes" and not isinstance(outcome, Yes):

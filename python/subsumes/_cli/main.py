@@ -18,9 +18,11 @@ def budget(text: str) -> int | None:
     text = text.strip()
     if not text:
         return None
-    if not text.isascii() or not text.isdecimal() or int(text) >= 2**64:
-        raise ValueError("expected a whole number between 0 and 18446744073709551615")
-    return int(text)
+    if text.isascii() and text.isdecimal():
+        digits = text.lstrip("0") or "0"
+        if len(digits) <= 20 and (value := int(digits)) < 2**64:
+            return value
+    raise argparse.ArgumentTypeError("expected a whole number between 0 and 18446744073709551615")
 
 
 def _read(path: Path) -> Json:

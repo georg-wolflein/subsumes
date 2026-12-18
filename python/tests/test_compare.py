@@ -164,7 +164,7 @@ class TestCompare:
         new = b'{"properties":{"x in schema B":{"maximum":1e999}}}'
         entry = compare("s.json", b"true", new, Settings())
         assert entry == Invalid(
-            "s.json", "#/properties/x in schema B/maximum is inf, which is not a JSON number"
+            "s.json", "#/properties/x%20in%20schema%20B/maximum is inf, which is not a JSON number"
         )
 
     def test_a_file_with_the_same_text_did_not_change(self) -> None:
