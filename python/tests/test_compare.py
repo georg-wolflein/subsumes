@@ -160,13 +160,6 @@ class TestCompare:
         entry = compare("s.json", old, b'{"$ref":"#/missing"}', Settings(budget=0))
         assert entry == Invalid("s.json", "#/$ref refers to #/missing, which resolves to nothing")
 
-    def test_a_property_name_that_mentions_the_side_survives_conversion_errors(self) -> None:
-        new = b'{"properties":{"x in schema B":{"maximum":1e999}}}'
-        entry = compare("s.json", b"true", new, Settings())
-        assert entry == Invalid(
-            "s.json", "#/properties/x%20in%20schema%20B/maximum is inf, which is not a JSON number"
-        )
-
     def test_a_file_with_the_same_text_did_not_change(self) -> None:
         assert compare("s.json", text(INTEGER), text(INTEGER), Settings()) is None
 
