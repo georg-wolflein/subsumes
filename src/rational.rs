@@ -13,12 +13,12 @@
 
 use num_bigint::BigInt;
 use num_integer::Integer;
-use num_rational::BigRational;
+use num_rational::Ratio;
 use num_traits::{FromPrimitive, One, ToPrimitive};
 use serde_json::Number;
 
 /// A number, as the ratio of two integers.
-pub(crate) type Rational = BigRational;
+pub(crate) type Rational = Ratio<BigInt>;
 
 /// The first float that is not next to the whole numbers on both its sides: 2^53. From here
 /// on every float is a whole number.
