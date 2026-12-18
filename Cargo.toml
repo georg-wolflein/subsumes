@@ -33,7 +33,7 @@ oxc_regular_expression = "0.159"
 # And against this one: intersection, complement and inclusion.
 regexsolver = { version = "1", default-features = false }
 # Resolves references too, and the tests hold the library against it.
-referencing = "0.61"
+referencing = "0.65"
 
 [workspace]
 members = ["harness", "python"]
