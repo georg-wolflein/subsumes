@@ -28,7 +28,7 @@ regex = "1"
 # And against this one: which strings a pattern of ECMA-262 matches.
 regress = "0.12"
 # The parser of ECMA-262 is held against it: which patterns are valid.
-oxc_allocator = "0.159"
+oxc_allocator = "0.163"
 oxc_regular_expression = "0.163"
 # And against this one: intersection, complement and inclusion.
 regexsolver = { version = "1", default-features = false }
