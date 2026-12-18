@@ -125,6 +125,33 @@ Both commands report whether the new schema still accepts every old instance (ba
 
 Exit code `0` means the requirements passed, `1` means a compatibility requirement failed, and `2` means an input or execution error.
 
+### GitHub Action
+
+Save this workflow as `.github/workflows/schema-compatibility.yml` to check schema changes in pull requests. Change `files` to match your standalone JSON Schema draft 2020-12 files. To check several patterns, pass one per line using a YAML `|` block.
+
+```yaml
+name: Schema compatibility
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  schema-compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: georg-wolflein/subsumes@v0.6.0
+        with:
+          files: schemas/**/*.json
+```
+
+The action compares schemas with the pull request’s base commit and writes the report to the job summary. By default, changed schemas must remain backward compatible. Set `compatibility` to `forward`, `full` (both directions), or `none` (report only) to change that requirement. The action reports added and deleted schemas without failing the check. Set `unknown: warn` to allow undecided checks.
+
+To also post the report on the pull request, set `comment: true` under `with` and add `pull-requests: write` under `permissions`. Fork pull requests still get the job summary.
+
+[View subsumes on GitHub Marketplace](https://github.com/marketplace/actions/subsumes).
+
 ## Verdicts and configuration
 
 Every check returns one of three verdicts:
