@@ -34,10 +34,10 @@ def test_a_report_has_a_row_for_each_file_and_says_more_below() -> None:
         "\n"
         "| Schema | Accepts everything it did | Accepts nothing new |\n"
         "| --- | --- | --- |\n"
-        "| `schemas/narrower.json` | :x: **No** | Yes |\n"
-        "| `schemas/wider.json` | Yes | **No** |\n"
-        "| `schemas/open.json` | :warning: Unknown | Yes |\n"
-        "| `schemas/same.json` | Yes | Yes |\n"
+        "| `schemas/narrower.json` | :x: | :white_check_mark: |\n"
+        "| `schemas/wider.json` | :white_check_mark: | :x: |\n"
+        "| `schemas/open.json` | :warning: | :white_check_mark: |\n"
+        "| `schemas/same.json` | :white_check_mark: | :white_check_mark: |\n"
         "| `schemas/added.json` | new file |  |\n"
         "| `schemas/deleted.json` | deleted |  |\n"
         "| `schemas/invalid.json` | :x: not a schema |  |\n"
@@ -85,14 +85,13 @@ class TestSummary:
             "a schema must accept nothing new."
         ) in report
 
-    def test_nothing_is_marked_where_nothing_is_required(self) -> None:
+    def test_when_nothing_is_required_the_summary_does_not_judge(self) -> None:
         entries = [Changed("s.json", No(1), UNSUPPORTED), Invalid("t.json", "why")]
         report = render(entries, Policy("none", "fail"))
-        assert "Nothing is required of these changes (`compatibility: none`)." in report
-        assert "| `s.json` | **No** | Unknown |" in report
-        assert "| `t.json` | not a schema |  |" in report
-        assert ":x:" not in report
-        assert ":warning:" not in report
+        summary = report.splitlines()[2]
+        assert summary == "Nothing is required of these changes (`compatibility: none`)."
+        assert "| `s.json` | :x: | :warning: |" in report
+        assert "| `t.json` | :x: not a schema |  |" in report
 
     def test_no_schema_changed(self) -> None:
         assert (
@@ -108,6 +107,7 @@ class TestBlocks:
 
     def test_a_no_without_an_example_says_so(self) -> None:
         report = render([Changed("s.json", Unrepresentable(), Yes())], Policy("none", "fail"))
+        assert "| `s.json` | :x: | :white_check_mark: |" in report
         assert "`s.json` no longer accepts some instance. The library knows" in report
 
     def test_an_example_that_is_null_is_shown(self) -> None:

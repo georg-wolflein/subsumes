@@ -20,7 +20,7 @@ from subsumes._cli.compare import (
     Outcome,
     Undecided,
 )
-from subsumes._cli.policy import Level, Policy, gravest
+from subsumes._cli.policy import Policy, gravest
 from subsumes._cli.report import QUESTION, VERB, example_text, truncate
 
 ROWS = 100
@@ -37,8 +37,6 @@ DETAIL_BYTES = 64_000
 
 HOMEPAGE = "https://github.com/georg-wolflein/subsumes"
 
-MARK: dict[Level, str] = {"passes": "", "warns": ":warning: ", "fails": ":x: "}
-
 
 def render(entries: Sequence[Entry], policy: Policy) -> str:
     """The report on the files that changed, which are ``entries``."""
@@ -48,7 +46,7 @@ def render(entries: Sequence[Entry], policy: Policy) -> str:
     remaining = DETAIL_BYTES
     rows: list[str] = []
     for entry in entries[:ROWS]:
-        row = _row(entry, policy)
+        row = _row(entry)
         size = len(row.encode()) + 1
         if size > remaining:
             break
@@ -116,20 +114,17 @@ def _summary(entries: Sequence[Entry], policy: Policy) -> str:
             assert_never(never)
 
 
-def _row(entry: Entry, policy: Policy) -> str:
+def _row(entry: Entry) -> str:
     path = _code(entry.path).replace("|", "\\|")
     match entry:
         case Changed():
-            cells = [
-                MARK[policy.level(direction, outcome)] + _verdict(outcome)
-                for direction, outcome in entry.outcomes().items()
-            ]
+            cells = [_verdict(outcome) for outcome in entry.outcomes().values()]
         case Added():
             cells = ["new file", ""]
         case Deleted():
             cells = ["deleted", ""]
         case Invalid():
-            cells = [MARK[policy.judge(entry)] + "not a schema", ""]
+            cells = [":x: not a schema", ""]
         case _ as never:
             assert_never(never)
     return f"| {path} | {cells[0]} | {cells[1]} |"
@@ -138,11 +133,11 @@ def _row(entry: Entry, policy: Policy) -> str:
 def _verdict(outcome: Outcome) -> str:
     match outcome:
         case Yes():
-            return "Yes"
+            return ":white_check_mark:"
         case No() | Unrepresentable():
-            return "**No**"
+            return ":x:"
         case Undecided():
-            return "Unknown"
+            return ":warning:"
         case _ as never:
             assert_never(never)
 

@@ -123,7 +123,7 @@ jobs:
           test "$OUTCOME" = failure
           # The backticks are those of the report, and nothing for the shell to run.
           # shellcheck disable=SC2016
-          grep --fixed-strings '| `python/tests/schemas/changed.json` | :x: **No** | Yes |' "$REPORT"
+          grep --fixed-strings '| `python/tests/schemas/changed.json` | :x: | :white_check_mark: |' "$REPORT"
           # On Windows the checkout writes other line ends, which are no change to a schema.
           ! grep --fixed-strings 'unchanged.json' "$REPORT"
       - name: Require what the change keeps

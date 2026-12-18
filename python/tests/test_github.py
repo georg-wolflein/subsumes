@@ -59,7 +59,7 @@ def test_a_failed_check_still_publishes_the_report(
     assert markdown.parent == tmp_path
     summary = (tmp_path / "summary").read_text(encoding="utf-8")
     assert summary == markdown.read_text(encoding="utf-8")
-    assert "| `number.json` | :x: **No** | Yes |" in summary
+    assert "| `number.json` | :x: | :white_check_mark: |" in summary
     assert capsys.readouterr().out.splitlines() == [
         "- number.json: backward (accepts everything it did): no (counterexample: -1)",
         "- number.json: forward (accepts nothing new): yes",
