@@ -88,8 +88,6 @@ match subsumes(&new, &old)? {
 
 ### Python
 
-Requires Python 3.12 or later.
-
 ```shell
 pip install subsumes
 # or: uv add subsumes
