@@ -10,6 +10,7 @@
   <a href="https://crates.io/crates/subsumes"><img src="https://img.shields.io/crates/v/subsumes.svg" alt="crates.io"></a>
   <a href="https://docs.rs/subsumes"><img src="https://img.shields.io/docsrs/subsumes" alt="docs.rs"></a>
   <a href="https://pypi.org/project/subsumes/"><img src="https://img.shields.io/pypi/v/subsumes.svg" alt="PyPI"></a>
+  <a href="https://github.com/marketplace/actions/subsumes"><img src="https://img.shields.io/github/v/release/georg-wolflein/subsumes?label=github%20marketplace" alt="GitHub Marketplace"></a>
   <a href="https://github.com/georg-wolflein/subsumes/actions/workflows/ci.yml"><img src="https://github.com/georg-wolflein/subsumes/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/georg-wolflein/subsumes/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
 </p>
@@ -127,30 +128,16 @@ Exit code `0` means the requirements passed, `1` means a compatibility requireme
 
 ### GitHub Action
 
-Save this workflow as `.github/workflows/schema-compatibility.yml` to check schema changes in pull requests. Change `files` to match your standalone JSON Schema draft 2020-12 files. To check several patterns, pass one per line using a YAML `|` block.
+Check schema changes in CI with the [GitHub Action](https://github.com/marketplace/actions/subsumes):
 
 ```yaml
-name: Schema compatibility
-on: pull_request
-
-permissions:
-  contents: read
-
-jobs:
-  schema-compatibility:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: georg-wolflein/subsumes@v0.6.0
-        with:
-          files: schemas/**/*.json
+- uses: actions/checkout@v7
+- uses: georg-wolflein/subsumes@v0.6.0
+  with:
+    files: schemas/**/*.json
 ```
 
-The action compares schemas with the pull request’s base commit and writes the report to the job summary. By default, changed schemas must remain backward compatible. Set `compatibility` to `forward`, `full` (both directions), or `none` (report only) to change that requirement. The action reports added and deleted schemas without failing the check. Set `unknown: warn` to allow undecided checks.
-
-To also post the report on the pull request, set `comment: true` under `with` and add `pull-requests: write` under `permissions`. Fork pull requests still get the job summary.
-
-[View subsumes on GitHub Marketplace](https://github.com/marketplace/actions/subsumes).
+The action compares matching schemas against the pull request base (or previous commit on push), annotates failures, and writes a job summary. Set `comment: true` (with `pull-requests: write`) to also post the report as a PR comment. See [`action.yml`](https://github.com/georg-wolflein/subsumes/blob/main/action.yml) for all inputs (`compatibility`, `unknown`, `regex-dialect`, `base`, `budget`).
 
 ## Verdicts and configuration
 
