@@ -61,7 +61,7 @@ jobs:
         run: |
           python -m zipfile -e python/dist/*.whl "$RUNNER_TEMP/wheel"
           cmp "$RUNNER_TEMP/wheel"/*.dist-info/licenses/LICENSE LICENSE
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: ${{ matrix.test }}
       # The tests run against the wheel as it was built, on the oldest Python that the
       # package supports and on the newest.
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Build the source distribution
         run: uv build --sdist --out-dir dist
         working-directory: python
