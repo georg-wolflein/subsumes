@@ -3,7 +3,8 @@
 import os
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal
+from tempfile import NamedTemporaryFile
+from typing import Literal, assert_never
 
 from subsumes._cli.compare import Entry
 from subsumes._cli.markdown import render
@@ -17,7 +18,13 @@ def report(entries: Sequence[Entry], policy: Policy) -> None:
         for line in describe(entry):
             print("- " + line)
         for severity, message in findings(entry, policy):
-            print(command("error" if severity == "fails" else "warning", message, file=entry.path))
+            match severity:
+                case "fails":
+                    print(command("error", message, file=entry.path))
+                case "warns":
+                    print(command("warning", message, file=entry.path))
+                case _ as never:
+                    assert_never(never)
     if not entries:
         print("No schema changed.")
 
@@ -28,9 +35,16 @@ def report(entries: Sequence[Entry], policy: Policy) -> None:
     if outputs := os.environ.get("GITHUB_OUTPUT"):
         with Path(outputs).open("a", encoding="utf-8", newline="\n") as file:
             if directory := os.environ.get("RUNNER_TEMP"):
-                path = Path(directory) / "subsumes-report.md"
-                path.write_text(markdown, encoding="utf-8")
-                file.write(f"report={path}\n")
+                with NamedTemporaryFile(
+                    mode="w",
+                    encoding="utf-8",
+                    dir=directory,
+                    prefix="subsumes-report-",
+                    suffix=".md",
+                    delete=False,
+                ) as output:
+                    output.write(markdown)
+                file.write(f"report={output.name}\n")
             file.write(f"changed={len(entries)}\n")
 
 

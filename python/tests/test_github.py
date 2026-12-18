@@ -52,8 +52,11 @@ def test_a_failed_check_still_publishes_the_report(
     schema: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(DIFF) == 1
-    markdown = tmp_path / "subsumes-report.md"
-    assert (tmp_path / "outputs").read_text().splitlines() == [f"report={markdown}", "changed=1"]
+    report_line, changed = (tmp_path / "outputs").read_text(encoding="utf-8").splitlines()
+    assert changed == "changed=1"
+    assert report_line.startswith("report=")
+    markdown = Path(report_line.removeprefix("report="))
+    assert markdown.parent == tmp_path
     summary = (tmp_path / "summary").read_text(encoding="utf-8")
     assert summary == markdown.read_text(encoding="utf-8")
     assert "| `number.json` | :x: **No** | Yes |" in summary
@@ -62,6 +65,20 @@ def test_a_failed_check_still_publishes_the_report(
         "- number.json: forward (accepts nothing new): yes",
         "::error file=number.json,title=Schema compatibility::The schema no longer accepts -1",
     ]
+
+
+def test_reports_from_two_steps_remain_available(schema: Path, tmp_path: Path) -> None:
+    assert main(DIFF) == 1
+    schema.write_text('{"type":"integer"}')
+    assert main(DIFF) == 0
+    first, second = [
+        Path(line.removeprefix("report="))
+        for line in (tmp_path / "outputs").read_text(encoding="utf-8").splitlines()
+        if line.startswith("report=")
+    ]
+    assert first != second
+    assert "number.json" in first.read_text(encoding="utf-8")
+    assert "No schema changed." in second.read_text(encoding="utf-8")
 
 
 def test_an_unchanged_checkout_signals_comment_removal(schema: Path, tmp_path: Path) -> None:
@@ -104,14 +121,18 @@ def test_a_path_cannot_write_a_command_to_the_log(capsys: pytest.CaptureFixture[
     ]
 
 
-@pytest.mark.parametrize("target", ["subsumes-report.md", "summary", "outputs"])
+@pytest.mark.parametrize("target", ["report", "summary", "outputs"])
 def test_a_write_error_ends_the_step(
     schema: Path,
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     target: str,
 ) -> None:
-    (tmp_path / target).mkdir()
+    if target == "report":
+        monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / "missing"))
+    else:
+        (tmp_path / target).mkdir()
     assert main(DIFF) == 2
     assert capsys.readouterr().out.splitlines()[-1].startswith("::error::")
 
@@ -139,8 +160,9 @@ def test_an_input_error_has_no_report(
 
 def test_plain_diff_leaves_runner_files_alone(schema: Path, tmp_path: Path) -> None:
     assert main(["diff", "*.json"]) == 1
-    for name in ("summary", "outputs", "subsumes-report.md"):
+    for name in ("summary", "outputs"):
         assert not (tmp_path / name).exists()
+    assert not list(tmp_path.glob("*.md"))
 
 
 def test_check_does_not_accept_github() -> None:
