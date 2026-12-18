@@ -119,7 +119,7 @@ Every check returns one of three verdicts:
 - **`Yes`**: Every instance valid under B is also valid under A.
 - **`No`**: Some instance is valid under B but invalid under A, returned as `counterexample`.
 - **`Unknown`**: The library could not decide and provides a reason:
-  - **`Unsupported`**: The answer depends on an [unsupported construct](#schema-support). In Python, `reason.side` identifies the schema (`"a"` or `"b"`) and `reason.location` points to the construct.
+  - **`Unsupported`**: The answer depends on an [unsupported construct](#schema-support) (reports which schema and location).
   - **`Budget`**: The check ran out of its deterministic step budget (default 10 million steps).
   - **`Unrepresentable`**: A does not subsume B, but the library found no counterexample that fits in a JSON value (e.g. a number between adjacent floats, or a value nested deeper than 127 levels).
 
