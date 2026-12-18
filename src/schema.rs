@@ -342,7 +342,7 @@ fn push_step(location: &mut String, keyword: &str, part: Part) {
 }
 
 /// Appends one token of a JSON Pointer, escaped for the pointer and for a URI fragment.
-fn push_token(location: &mut String, token: &str) {
+pub fn push_token(location: &mut String, token: &str) {
     location.push('/');
     for byte in token.bytes() {
         match byte {

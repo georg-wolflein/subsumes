@@ -105,8 +105,7 @@ impl Refusal {
     fn outcome(self, py: Python<'_>, side: Side) -> PyResult<Bound<'_, PyTuple>> {
         let mut location = String::from("#");
         for part in self.path.iter().rev() {
-            location.push('/');
-            location.push_str(&part.replace('~', "~0").replace('/', "~1"));
+            subsumes::push_pointer_token(&mut location, part);
         }
         if self.wrong_type {
             return Err(PyTypeError::new_err(format!(

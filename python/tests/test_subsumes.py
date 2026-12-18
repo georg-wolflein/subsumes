@@ -145,6 +145,18 @@ class TestUnknown:
 
 
 class TestSchemaError:
+    def test_errors_with_the_same_fields_are_distinct_exceptions(self) -> None:
+        first = SchemaError("a", "#/type", "invalid type")
+        second = SchemaError("a", "#/type", "invalid type")
+        assert first != second
+        assert len({first, second}) == 2
+
+    @pytest.mark.parametrize("minimum", ["zero", math.inf])
+    def test_keyword_and_conversion_errors_use_the_same_uri_fragment(self, minimum: Json) -> None:
+        with pytest.raises(SchemaError) as raised:
+            subsumes({"properties": {"a b/c~%#é": {"minimum": minimum}}}, True)
+        assert raised.value.location == "#/properties/a%20b~1c~0%25%23%C3%A9/minimum"
+
     def test_a_value_that_is_no_schema_has_no_location(self) -> None:
         with pytest.raises(SchemaError) as raised:
             subsumes(INTEGER, "integer")
@@ -237,7 +249,7 @@ class TestNoJsonValue:
         with pytest.raises(SchemaError) as raised:
             subsumes(True, {"properties": {"x in schema B": {"maximum": math.inf}}})
         assert raised.value.side == "b"
-        assert raised.value.location == "#/properties/x in schema B/maximum"
+        assert raised.value.location == "#/properties/x%20in%20schema%20B/maximum"
         assert raised.value.detail == "is inf, which is not a JSON number"
 
     def test_a_schema_is_nested_127_deep_at_most(self) -> None:

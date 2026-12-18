@@ -155,7 +155,7 @@ type Verdict = Yes | No | Unknown
 """The answer to "does A accept every instance that is valid under B?"."""
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, eq=False)
 class SchemaError(ValueError):
     """An argument holds a value that JSON cannot represent or is an invalid schema."""
 
@@ -165,8 +165,7 @@ class SchemaError(ValueError):
     location: str | None
     """Where the fault is, or ``None`` when the schema as a whole is no schema.
 
-    For a schema error, a URI reference whose fragment is a JSON Pointer, such as
-    ``#/properties/age/minimum``. For a conversion error, ``#`` followed by a JSON Pointer.
+    A URI reference whose fragment is a JSON Pointer, such as ``#/properties/age/minimum``.
     Inside a meta-schema of the draft it starts with the URI of that meta-schema.
     """
 

@@ -65,6 +65,10 @@ pub use error::Error;
 pub use language::RegexDialect;
 pub use verdict::{Reason, Side, Verdict};
 
+// The Python binding reports the same locations for errors it finds before a check.
+#[doc(hidden)]
+pub use schema::push_token as push_pointer_token;
+
 /// Does `a` accept every instance that is valid under `b`?
 ///
 /// This is [`Checker::subsumes`] with the default work budget.
