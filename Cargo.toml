@@ -14,7 +14,7 @@ include = ["/src", "/README.md", "/LICENSE"]
 [dependencies]
 fluent-uri = "0.4"
 # Exact numbers: a bound or a `multipleOf` is a ratio of two integers of any size.
-num-bigint = "0.4"
+num-bigint = "0.5"
 num-integer = "0.1"
 num-rational = "0.4"
 num-traits = "0.2"
