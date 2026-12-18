@@ -67,6 +67,14 @@ The package `subsumes` in `python/` wraps the library. Its verdicts are those of
 - **One wheel for a platform,** through the stable ABI of Python 3.12, which is the oldest version supported: the first with the `type` statement.
 - **The package is released with the crate,** under the same version, by the same release pull request. The release workflow builds the wheels and the source distribution before it publishes anything, so a wheel that does not build stops the release while nothing is out. Then the crate goes to crates.io and the package to PyPI, each registry trusting the workflow, and the release stays a draft until both have it.
 
+### Command line
+
+The Python package installs `subsumes`. The same command runs with `python -m subsumes` or `uvx subsumes`. The implementation in `subsumes._cli` uses only the binding and the standard library, so a user of the binding installs no extra dependencies.
+
+- `check OLD NEW` reads two files and reports both directions, even for the same file. Each input must be a readable JSON schema. `diff --base REF GLOB...` compares a local commit (by default `HEAD`) with files on disk, including generated files. It never fetches. Files added or deleted are reported without failing. Whitespace and key order alone are ignored. A changed invalid schema fails any requirement. If only the old schema is invalid, both answers are unknown.
+- Backward checks `subsumes(new, old)`. Forward checks `subsumes(old, new)`. The default requires backward compatibility. `--compatibility full` requires both and `none` only reports. `--unknown warn` permits an undecided required check. `Unknown(Unrepresentable())` proves a difference even though the library cannot give an example, so the CLI reports a no.
+- Exit codes are 0 for success, 1 for a failed requirement and 2 for an input or execution error. Both commands print a plain text report with full counterexamples. A JSON `null` counterexample is distinct from a verdict for which the library cannot give an example.
+
 ## Pipeline
 
 ```
@@ -294,4 +302,4 @@ What a step left open, with the step that takes it up:
 - Drafts other than 2020-12.
 - Fetching documents, or taking documents next to the two schemas.
 - Explanations beyond the counterexample.
-- For now: a third regex dialect, a command line tool, bindings for other languages.
+- For now: a third regex dialect, bindings for other languages.

@@ -110,6 +110,21 @@ match subsumes(new, old):
 
 Schemas are plain Python JSON values (e.g. from `json.load` or Pydantic's `Model.model_json_schema()`). In a boolean context, `Yes` is truthy, `No` is falsy, and `Unknown` raises a `TypeError` so an undecided check never silently passes for an answer.
 
+### Command line
+
+Use [uv](https://docs.astral.sh/uv/) to compare two files or check changes against a local Git revision.
+
+```shell
+uvx subsumes check old.json new.json
+uvx subsumes diff --base origin/main 'schemas/**/*.json'
+```
+
+After `pip install subsumes`, run `subsumes` or `python -m subsumes` directly. Only `diff` needs Git. It compares the working tree with `HEAD` by default. Quote the glob so it also matches deleted files. Added and deleted files are reported without failing the check.
+
+Both commands report whether the new schema still accepts every old instance (backward) and whether the old schema accepts every new instance (forward). Choose which to require with `--compatibility backward` (the default), `forward`, `full` or `none`. Use `--unknown warn` to allow undecided checks.
+
+Exit code `0` means the requirements passed, `1` means a compatibility requirement failed, and `2` means an input or execution error.
+
 ## Verdicts and configuration
 
 Every check returns one of three verdicts:

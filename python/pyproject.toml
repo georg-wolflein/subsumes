@@ -17,6 +17,9 @@ classifiers = [
 ]
 dependencies = []
 
+[project.scripts]
+subsumes = "subsumes._cli.main:main"
+
 [project.urls]
 Repository = "https://github.com/georg-wolflein/subsumes"
 Issues = "https://github.com/georg-wolflein/subsumes/issues"

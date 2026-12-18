@@ -32,9 +32,11 @@ GitHub, crates.io and PyPI share the root `README.md`. Ask the user before you c
 
 - The native module is one function that returns plain values. The verdicts, the reasons and the exception are classes of the package, in Python.
 - A check that the library cannot decide returns `Unknown` and raises nothing. A reason that the crate gains needs a class in the package and an arm in the native module.
-- What the library decides is tested in the crate. The tests in `python/tests/` hold only what the binding adds.
+- What the library decides is tested in the crate. The tests in `python/tests/` cover the binding and CLI.
 - `python/LICENSE` links to `LICENSE` so that the wheels carry the licence.
 - `a` is the schema that should accept everything and `b` the one whose instances must be accepted, in every name: `subsumes(a, b)`, `Side`.
+
+The command line in `python/subsumes/_cli/` runs with the standard library and the binding on Python 3.12 and later. Both `subsumes` and `python -m subsumes` call the same entry point. In a change, backward is `subsumes(new, old)` and forward is `subsumes(old, new)`.
 
 Coding conventions for the Python code:
 
