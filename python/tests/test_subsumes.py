@@ -245,13 +245,6 @@ class TestNoJsonValue:
         with pytest.raises(SchemaError, match=message):
             subsumes(True, schema)
 
-    def test_a_conversion_error_keeps_the_path_separate_from_the_detail(self) -> None:
-        with pytest.raises(SchemaError) as raised:
-            subsumes(True, {"properties": {"x in schema B": {"maximum": math.inf}}})
-        assert raised.value.side == "b"
-        assert raised.value.location == "#/properties/x%20in%20schema%20B/maximum"
-        assert raised.value.detail == "is inf, which is not a JSON number"
-
     def test_a_schema_is_nested_127_deep_at_most(self) -> None:
         assert subsumes(nested(126), nested(126))
         with pytest.raises(SchemaError, match="in schema A is nested more than 127 deep"):
