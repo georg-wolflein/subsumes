@@ -151,8 +151,9 @@ jobs:
       - name: Add the comment to the job summary
         if: ${{ !cancelled() }}
         run: cat target/benchmark-comment.md >> "$GITHUB_STEP_SUMMARY"
+      # Dependabot pull requests have a read-only token and get the job summary above.
       - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' }}
         with:
           header: benchmark
           path: target/benchmark-comment.md
