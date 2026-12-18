@@ -1,8 +1,10 @@
 name: subsumes
-description: >-
-  Checks what a change does to JSON Schemas: does each schema still accept everything it did,
-  and does it accept anything new?
+description: Check JSON Schema changes for backward and forward compatibility in CI.
 author: Georg Wölflein
+
+branding:
+  icon: layers
+  color: blue
 
 # The action compares each file that `files` names with the same file in an earlier commit,
 # which for a pull request is the commit it is based on. A file whose schema changed is asked
