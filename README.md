@@ -90,8 +90,8 @@ match subsumes(&new, &old)? {
 ### Python
 
 ```shell
-pip install subsumes
-# or: uv add subsumes
+uv add subsumes
+# or: pip install subsumes
 ```
 
 ```python
@@ -120,7 +120,7 @@ uvx subsumes check old.json new.json
 uvx subsumes diff --base origin/main 'schemas/**/*.json'
 ```
 
-After `pip install subsumes`, run `subsumes` or `python -m subsumes` directly. Only `diff` needs Git. It compares the working tree with `HEAD` by default. Quote the glob so it also matches deleted files. Added and deleted files are reported without failing the check.
+Only `diff` needs Git. It compares the working tree with `HEAD` by default. Quote the glob so it also matches deleted files. Added and deleted files are reported without failing the check.
 
 Both commands report whether the new schema still accepts every old instance (backward) and whether the old schema accepts every new instance (forward). Choose which to require with `--compatibility backward` (the default), `forward`, `full` or `none`. Use `--unknown warn` to allow undecided checks.
 
