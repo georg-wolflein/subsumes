@@ -141,6 +141,22 @@ jobs:
             python/tests/schemas/changed.json
             python/tests/schemas/unchanged.json
           compatibility: none
+      # Resolve `subsumes==$version` from a wheel of this checkout so the version capture
+      # path runs without PyPI, and force ANSI color as caller workflows may.
+      - name: Build a wheel for version resolution
+        shell: bash
+        run: uv build --wheel --out-dir "$RUNNER_TEMP/wheels" python
+      - name: Resolve the package version with color forced
+        uses: ./
+        env:
+          SUBSUMES_ACTION_LIBRARY: ""
+          UV_FIND_LINKS: ${{ runner.temp }}/wheels
+          UV_OFFLINE: "true"
+          FORCE_COLOR: "1"
+        with:
+          files: python/tests/schemas/*.json
+          base: HEAD
+          compatibility: forward
 
   # Runs on every pull request, so that regressions and improvements show, and posts the results
   # as a comment on the pull request.

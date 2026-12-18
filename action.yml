@@ -125,7 +125,7 @@ runs:
           fi
         done <<< "${FILES//$'\r'/}"
 
-        version=$(uv --no-config --directory "$GITHUB_ACTION_PATH/python" version --short)
+        version=$(uv --no-config --color never --directory "$GITHUB_ACTION_PATH/python" version --short)
         uv run --no-project --no-config --python ">=3.12" \
           --with "${SUBSUMES_ACTION_LIBRARY:-subsumes==$version}" \
           python -I -m subsumes diff --github \
