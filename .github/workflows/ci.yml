@@ -87,6 +87,61 @@ jobs:
       - run: uv sync --all-groups
       - run: uv run pytest
 
+  # The action as a workflow uses it, on each system that a runner has. It runs the library
+  # of this checkout, which it builds, so the run says what the next release will do. The
+  # schemas are those in python/tests/schemas/: one is narrowed in the working tree, and the
+  # commit that is checked out is what it is compared with.
+  action-run:
+    name: action-run (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      SUBSUMES_ACTION_LIBRARY: ${{ github.workspace }}/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Narrow a schema
+        shell: bash
+        run: |
+          echo '{"type": "integer", "minimum": 0}' > python/tests/schemas/changed.json
+      - name: Require what the change breaks
+        id: backward
+        continue-on-error: true
+        uses: ./
+        with:
+          files: python/tests/schemas/*.json
+          base: HEAD
+      - name: Check that the action failed and reported the change alone
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.backward.outcome }}
+          REPORT: ${{ steps.backward.outputs.report }}
+        run: |
+          cat "$REPORT"
+          test "$OUTCOME" = failure
+          # The backticks are those of the report, and nothing for the shell to run.
+          # shellcheck disable=SC2016
+          grep --fixed-strings '| `python/tests/schemas/changed.json` | :x: **No** | Yes |' "$REPORT"
+          # On Windows the checkout writes other line ends, which are no change to a schema.
+          ! grep --fixed-strings 'unchanged.json' "$REPORT"
+      - name: Require what the change keeps
+        uses: ./
+        with:
+          files: python/tests/schemas/*.json
+          base: HEAD
+          compatibility: forward
+          regex-dialect: rust
+      # The default shallow checkout lacks the event's base commit.
+      - name: Fetch the event base and report multiple patterns
+        uses: ./
+        with:
+          files: |
+            python/tests/schemas/changed.json
+            python/tests/schemas/unchanged.json
+          compatibility: none
+
   # Runs on every pull request, so that regressions and improvements show, and posts the results
   # as a comment on the pull request.
   benchmark:

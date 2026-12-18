@@ -1,0 +1,150 @@
+name: subsumes
+description: >-
+  Checks what a change does to JSON Schemas: does each schema still accept everything it did,
+  and does it accept anything new?
+author: Georg Wölflein
+
+# The action compares each file that `files` names with the same file in an earlier commit,
+# which for a pull request is the commit it is based on. A file whose schema changed is asked
+# two questions, and the report answers both:
+#
+#   backward  does the schema accept everything it did?   subsumes(new, old)
+#   forward   does the schema accept nothing new?         subsumes(old, new)
+#
+# `compatibility` says which of them must be answered with yes. The action fails when a
+# required question is not: on a no, on a file that is no schema, and on a question that the
+# library cannot decide unless `unknown` is `warn`.
+#
+# A file is one schema of draft 2020-12 as JSON, which stands on its own. A file that only one
+# of the two commits has is reported and never fails.
+inputs:
+  files:
+    description: >-
+      The schemas to check: glob patterns relative to the working directory, one on a line.
+      `*` matches within a folder and `**` any number of folders.
+    required: true
+  compatibility:
+    description: >-
+      What a change must keep: `backward` (a schema accepts everything it did), `forward` (it
+      accepts nothing new), `full` (both) or `none` (nothing: the action only reports).
+    default: backward
+  unknown:
+    description: >-
+      What a required question that the library cannot decide does: `fail` or `warn`.
+    default: fail
+  comment:
+    description: >-
+      Whether to post the report as a comment on the pull request, which a later run updates.
+      It needs the permission `pull-requests: write`. A pull request from a fork gets no
+      comment, because its token may not write; the job summary has the report all the same.
+    default: "false"
+  base:
+    description: >-
+      The commit to compare with, as anything that git can fetch from `origin`. By default the
+      commit that the pull request or the merge group is based on, or the commit before a push.
+    default: ""
+  regex-dialect:
+    description: >-
+      The dialect of regular expressions that every `pattern` is read in: `ecma262`, which
+      JSON Schema recommends, or `rust`, that of the Rust `regex` crate, which Pydantic
+      validates a `pattern` with by default. The two read some patterns differently.
+    default: ecma262
+  budget:
+    description: >-
+      The work that one check may take, in steps. By default that of the library, with which
+      a check takes a few seconds at most.
+    default: ""
+  token:
+    description: The token that posts the comment.
+    default: ${{ github.token }}
+
+outputs:
+  report:
+    description: The path of the file that holds the report, as Markdown.
+    value: ${{ steps.check.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    # A job that has uv keeps the one it has.
+    - name: Look for uv
+      id: uv
+      shell: bash
+      run: |
+        if command -v uv > /dev/null; then
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        fi
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      if: steps.uv.outputs.found != 'true'
+      with:
+        enable-cache: false
+
+    - name: Check the schemas
+      id: check
+      shell: bash
+      env:
+        FILES: ${{ inputs.files }}
+        COMPATIBILITY: ${{ inputs.compatibility }}
+        UNKNOWN: ${{ inputs.unknown }}
+        REGEX_DIALECT: ${{ inputs.regex-dialect }}
+        BUDGET: ${{ inputs.budget }}
+        BASE: >-
+          ${{ inputs.base || github.event.pull_request.base.sha
+          || github.event.merge_group.base_sha || github.event.before }}
+      # uv reads no project and no configuration of the repository that is checked, and
+      # Python isolated mode ignores PYTHONPATH and the working directory.
+      # SUBSUMES_ACTION_LIBRARY is for the tests of the action alone, which run it with the
+      # library of their checkout.
+      run: |
+        read -r ref <<< "$BASE"
+        if [[ -z "$ref" ]]; then
+          echo '::error::This event has no base commit. Set the base input.'
+          exit 2
+        fi
+        # A new branch has an all-zero base. The CLI reports no changes for that event.
+        if [[ ! "$ref" =~ ^0{40}$ ]] &&
+           ! git rev-parse --verify --quiet --end-of-options "$ref^{commit}" >/dev/null; then
+          depth=()
+          if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
+            depth=(--depth=1)
+          fi
+          if ! git fetch --quiet --no-tags "${depth[@]}" -- origin "$ref" 2>/dev/null; then
+            echo '::error::Could not fetch the base commit from origin.'
+            exit 2
+          fi
+          ref=FETCH_HEAD
+        fi
+
+        # Pass each pattern literally, even if it contains spaces or starts with a dash.
+        patterns=()
+        while read -r pattern; do
+          if [[ -n "$pattern" ]]; then
+            patterns+=("$pattern")
+          fi
+        done <<< "${FILES//$'\r'/}"
+
+        version=$(uv --no-config --directory "$GITHUB_ACTION_PATH/python" version --short)
+        uv run --no-project --no-config --python 3.14 \
+          --with "${SUBSUMES_ACTION_LIBRARY:-subsumes==$version}" \
+          python -I -m subsumes diff --github \
+          --base="$ref" \
+          --compatibility="$COMPATIBILITY" \
+          --unknown="$UNKNOWN" \
+          --regex-dialect="$REGEX_DIALECT" \
+          --budget="$BUDGET" \
+          -- "${patterns[@]}"
+
+    # A failed comparison still produces a report. Setup and input errors do not.
+    - name: Update or remove the pull request comment
+      if: >-
+        ${{ !cancelled() && inputs.comment == 'true'
+        && steps.check.outputs.report != '' && steps.check.outputs.changed != ''
+        && github.event.pull_request.number
+        && (github.event_name != 'pull_request'
+        || github.event.pull_request.head.repo.full_name == github.repository) }}
+      uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
+      with:
+        header: subsumes
+        path: ${{ steps.check.outputs.report }}
+        delete: ${{ steps.check.outputs.changed == '0' }}
+        GITHUB_TOKEN: ${{ inputs.token }}

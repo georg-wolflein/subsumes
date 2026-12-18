@@ -38,7 +38,16 @@ GitHub, crates.io and PyPI share the root `README.md`. Ask the user before you c
 
 The command line in `python/subsumes/_cli/` runs with the standard library and the binding on Python 3.12 and later. Both `subsumes` and `python -m subsumes` call the same entry point. In a change, backward is `subsumes(new, old)` and forward is `subsumes(old, new)`.
 
-Coding conventions for the Python code:
+## The action
+
+`action.yml` runs `subsumes diff --github` from the matching release of the Python package. CI and the action tests use the package in the checkout. See [DESIGN.md](DESIGN.md#github-action).
+
+- Keep comparison, compatibility policy and diagnostics in the shared CLI modules. The flag enables annotations, summaries and outputs through `subsumes._cli.github` and Markdown rendering through `subsumes._cli.markdown`. The workflow resolves the event, fetches a missing base commit and manages PR comments. The CLI never fetches.
+- Paths, examples and messages come from untrusted files. Escape them for the output format and never let a file supply the beginning of a log line.
+
+## Python conventions
+
+For the code in `python/` and `scripts/`:
 
 - Use the narrowest practical type.
 - `Sequence[T]` for variable-length collections. Use `tuple[...]` only for fixed-length positional data like `tuple[str, int]`, or where you actually need tuple behaviour. Don't write `tuple[T, ...]`.
