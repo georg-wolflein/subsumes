@@ -155,12 +155,9 @@ type Verdict = Yes | No | Unknown
 """The answer to "does A accept every instance that is valid under B?"."""
 
 
+@dataclass(slots=True)
 class SchemaError(ValueError):
-    """A schema cannot be checked at all.
-
-    It is no schema, it declares a dialect other than draft 2020-12, a keyword has a value
-    that the draft does not allow, or a reference resolves to nothing.
-    """
+    """An argument holds a value that JSON cannot represent or is an invalid schema."""
 
     side: Side
     """The schema that is at fault."""
@@ -168,14 +165,17 @@ class SchemaError(ValueError):
     location: str | None
     """Where the fault is, or ``None`` when the schema as a whole is no schema.
 
-    A URI reference whose fragment is a JSON Pointer, such as ``#/properties/age/minimum``.
+    For a schema error, a URI reference whose fragment is a JSON Pointer, such as
+    ``#/properties/age/minimum``. For a conversion error, ``#`` followed by a JSON Pointer.
     Inside a meta-schema of the draft it starts with the URI of that meta-schema.
     """
 
-    def __init__(self, message: str, *, side: Side, location: str | None) -> None:
-        super().__init__(message)
-        self.side = side
-        self.location = location
+    detail: str
+    """What went wrong, without the side or location."""
+
+    def __str__(self) -> str:
+        prefix = "" if self.location is None else f"{self.location} in "
+        return f"{prefix}schema {self.side.upper()} {self.detail}"
 
 
 def subsumes(
@@ -206,10 +206,10 @@ def subsumes(
         is false, or :class:`Unknown` with the reason, which is neither and raises as one.
 
     Raises:
-        SchemaError: ``a`` or ``b`` cannot be checked at all.
-        TypeError: ``a`` or ``b`` holds an object that is no JSON value, such as a ``set``.
-        ValueError: ``a`` or ``b`` holds a value that JSON does not have, such as ``nan``,
-            or is nested more than 127 deep, or ``regex_dialect`` is none of the two.
+        SchemaError: ``a`` or ``b`` is an invalid schema, contains a value that JSON cannot
+            represent such as ``nan``, or is nested more than 127 deep.
+        TypeError: ``a`` or ``b`` holds a type that JSON does not have, such as a ``set``.
+        ValueError: ``regex_dialect`` is none of the two.
     """
     outcome = _native.check(a, b, budget, regex_dialect)
     match outcome[0]:
@@ -224,6 +224,6 @@ def subsumes(
         case "budget":
             return Unknown(Budget())
         case "invalid":
-            raise SchemaError(outcome[1], side=outcome[2], location=outcome[3])
+            raise SchemaError(outcome[1], outcome[2], outcome[3])
         case _ as never:
             assert_never(never)

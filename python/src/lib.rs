@@ -6,7 +6,7 @@ use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple};
 use serde_json::{Map, Number, Value};
-use subsumes::{Checker, Error, Reason, RegexDialect, Side, Verdict};
+use subsumes::{Checker, Reason, RegexDialect, Side, Verdict};
 
 /// How many arrays and objects a schema may hold inside one another. `serde_json` reads no
 /// text that is deeper, so a schema is taken here exactly when the library can be given it
@@ -22,11 +22,11 @@ mod _native {
     ///
     /// The outcome is a tuple that begins with what it is: `("yes",)`, `("no", counterexample)`,
     /// `("unsupported", side, location)`, `("unrepresentable",)`, `("budget",)`, or
-    /// `("invalid", message, side, location)` for a schema that cannot be checked at all,
-    /// where the location is `None` when the schema as a whole is at fault.
+    /// `("invalid", side, location, detail)` for a schema that cannot be checked at all.
+    /// The location is `None` when the schema as a whole is at fault.
     ///
-    /// Raises `TypeError` or `ValueError` for an argument that is no JSON value, and
-    /// `ValueError` for a dialect that is none.
+    /// Raises `TypeError` for a type that JSON does not have and `ValueError` for a
+    /// dialect that is none.
     #[pyfunction]
     fn check<'py>(
         py: Python<'py>,
@@ -35,8 +35,14 @@ mod _native {
         budget: Option<u64>,
         regex_dialect: &str,
     ) -> PyResult<Bound<'py, PyTuple>> {
-        let a = schema(a, Side::A)?;
-        let b = schema(b, Side::B)?;
+        let a = match value(a, 0) {
+            Ok(a) => a,
+            Err(error) => return error.outcome(py, Side::A),
+        };
+        let b = match value(b, 0) {
+            Ok(b) => b,
+            Err(error) => return error.outcome(py, Side::B),
+        };
         let regex_dialect = match regex_dialect {
             "ecma262" => RegexDialect::Ecma262,
             "rust" => RegexDialect::Rust,
@@ -69,21 +75,8 @@ mod _native {
                 ))),
             },
             Err(error) => {
-                let message = error.to_string();
-                let (side, location) = match error {
-                    Error::NotASchema { schema } => (schema, None),
-                    Error::UnsupportedDialect {
-                        schema, location, ..
-                    }
-                    | Error::InvalidKeyword {
-                        schema, location, ..
-                    }
-                    | Error::UnresolvedReference {
-                        schema, location, ..
-                    } => (schema, Some(location)),
-                    _ => return Err(PyValueError::new_err(message)),
-                };
-                ("invalid", message, name(side), location).into_pyobject(py)
+                let (side, location, detail) = error.parts();
+                ("invalid", name(side), location, detail.as_ref()).into_pyobject(py)
             }
         }
     }
@@ -97,27 +90,10 @@ fn name(side: Side) -> &'static str {
     }
 }
 
-/// The schema that a Python object stands for, or the exception that says why it is none.
-fn schema(object: &Bound<'_, PyAny>, side: Side) -> PyResult<Value> {
-    value(object, 0).map_err(|refusal| {
-        let mut location = String::from("#");
-        for part in refusal.path.iter().rev() {
-            location.push('/');
-            location.push_str(&part.replace('~', "~0").replace('/', "~1"));
-        }
-        let message = format!("{location} in schema {side} {}", refusal.message);
-        if refusal.wrong_type {
-            PyTypeError::new_err(message)
-        } else {
-            PyValueError::new_err(message)
-        }
-    })
-}
-
 /// Why a Python object is no JSON value.
 struct Refusal {
     /// Whether the object is of a type that JSON does not have, which is a `TypeError`, or
-    /// of the right type and with a value that JSON does not have, which is a `ValueError`.
+    /// of the right type and with a value that JSON does not have, which is a `SchemaError`.
     wrong_type: bool,
     /// What is wrong with the object, to follow its location in a sentence.
     message: String,
@@ -126,6 +102,21 @@ struct Refusal {
 }
 
 impl Refusal {
+    fn outcome(self, py: Python<'_>, side: Side) -> PyResult<Bound<'_, PyTuple>> {
+        let mut location = String::from("#");
+        for part in self.path.iter().rev() {
+            location.push('/');
+            location.push_str(&part.replace('~', "~0").replace('/', "~1"));
+        }
+        if self.wrong_type {
+            return Err(PyTypeError::new_err(format!(
+                "{location} in schema {side} {}",
+                self.message
+            )));
+        }
+        ("invalid", name(side), location, self.message).into_pyobject(py)
+    }
+
     fn of_type(message: String) -> Self {
         Self {
             wrong_type: true,
