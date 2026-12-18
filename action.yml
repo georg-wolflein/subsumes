@@ -4,7 +4,7 @@ author: Georg Wölflein
 
 branding:
   icon: layers
-  color: blue
+  color: green
 
 # The action compares each file that `files` names with the same file in an earlier commit,
 # which for a pull request is the commit it is based on. A file whose schema changed is asked
