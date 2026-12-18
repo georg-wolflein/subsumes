@@ -11,7 +11,7 @@
   <a href="https://docs.rs/subsumes"><img src="https://img.shields.io/docsrs/subsumes" alt="docs.rs"></a>
   <a href="https://pypi.org/project/subsumes/"><img src="https://img.shields.io/pypi/v/subsumes.svg" alt="PyPI"></a>
   <a href="https://github.com/georg-wolflein/subsumes/actions/workflows/ci.yml"><img src="https://github.com/georg-wolflein/subsumes/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
+  <a href="https://github.com/georg-wolflein/subsumes/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
 A fast, sound JSON Schema inclusion checker for **Rust** and **Python**: **does schema A accept every instance valid under schema B?**
@@ -88,6 +88,8 @@ match subsumes(&new, &old)? {
 
 ### Python
 
+Requires Python 3.12 or later.
+
 ```shell
 pip install subsumes
 # or: uv add subsumes
@@ -117,7 +119,7 @@ Every check returns one of three verdicts:
 - **`Yes`**: Every instance valid under B is also valid under A.
 - **`No`**: Some instance is valid under B but invalid under A, returned as `counterexample`.
 - **`Unknown`**: The library could not decide and provides a reason:
-  - **`Unsupported`**: The answer depends on an [unsupported construct](#schema-support) (reports which schema and location).
+  - **`Unsupported`**: The answer depends on an [unsupported construct](#schema-support). In Python, `reason.side` identifies the schema (`"a"` or `"b"`) and `reason.location` points to the construct.
   - **`Budget`**: The check ran out of its deterministic step budget (default 10 million steps).
   - **`Unrepresentable`**: A does not subsume B, but the library found no counterexample that fits in a JSON value (e.g. a number between adjacent floats, or a value nested deeper than 127 levels).
 
@@ -188,4 +190,4 @@ A `No` always includes a representable counterexample. If the only counterexampl
 
 ## License
 
-Licensed under the MIT License ([LICENSE](LICENSE)).
+Licensed under the [MIT License](https://github.com/georg-wolflein/subsumes/blob/main/LICENSE).

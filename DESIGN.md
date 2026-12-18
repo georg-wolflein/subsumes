@@ -2,8 +2,6 @@
 
 `subsumes(a, b)` decides whether every instance valid under B is valid under A, for JSON Schema draft 2020-12. The method is *refutational normalization*, the algorithm of Baazizi, Colazzo, Ghelli, Sartiani and Scherzinger, "JSON Schema Inclusion through Refutational Normalization" ([arXiv:2603.25306](https://arxiv.org/abs/2603.25306)).
 
-The [README](README.md) states the goals, the verdicts and what is unsupported. This document is the plan for the implementation.
-
 **Status:** the API, the adapter for the benchmark, the load stage and the skeleton of the engine exist. The engine models the types, `null`, the booleans, numbers, strings, objects, arrays, the connectives, `$ref`, `$dynamicRef`, `unevaluatedProperties` and `unevaluatedItems`, and answers `Unknown` where the answer depends on another keyword. The rest of the [pipeline](#pipeline) is still to be built, in the [order of work](#order-of-work) below.
 
 ## Method
@@ -289,7 +287,6 @@ What a step left open, with the step that takes it up:
 - **Patterns that the `u` flag forbids, for no step yet.** 29 patterns of the corpus are none with the flag and are patterns without it, most of them for an escape such as `\-` outside a class, and the `regex` crate takes 26 of them. So 26 checks of the corpus are `Unknown` in ECMA-262 that the Rust dialect decides. Reading them would be a third dialect, ECMA-262 without the flag, in which a character is a code unit of UTF-16.
 - **Most charges have no test of their own, for no step yet.** The budget is charged in 45 places. With one of them taken away at a time, a test fails for 14 and none does for the other 31, among them every charge of `normalize` and of the search for an object. Some of the 31 share a loop with a charge that still ends it, as the charges for the positions of the head of an array do. A loop that is left with no charge would show only as a check that does not end.
 - **Wheels for more platforms, for no step yet.** A release has a wheel for Linux with glibc and with musl and for macOS, each for x86-64 and for ARM, and one for Windows on x86-64. Every other platform builds the package from the source distribution, which needs a Rust toolchain: Windows on ARM, 32-bit systems, and a free-threaded Python, which the stable ABI does not serve before Python 3.15.
-- **The README does not name the Python package, for no step yet.** The package has a README of its own in `python/`, which is what PyPI shows.
 - **Exact integers beyond 64 bits from Python, for no step yet.** Python holds an integer of any size exactly, and the binding rounds one that 64 bits do not hold to a float, because a `serde_json` value has no other place for it. It follows the item on numbers of any precision above.
 
 ## Not planned

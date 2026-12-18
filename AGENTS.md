@@ -24,7 +24,7 @@ What a case, a task and a wrong answer are, and how a run is scored and reported
 
 ## The README
 
-Ask the user before you change `README.md`, and say what you would change and why.
+GitHub, crates.io and PyPI share the root `README.md`. Ask the user before you change it, and say what you would change and why.
 
 ## The Python package
 
@@ -33,7 +33,7 @@ Ask the user before you change `README.md`, and say what you would change and wh
 - The native module is one function that returns plain values. The verdicts, the reasons and the exception are classes of the package, in Python.
 - A check that the library cannot decide returns `Unknown` and raises nothing. A reason that the crate gains needs a class in the package and an arm in the native module.
 - What the library decides is tested in the crate. The tests in `python/tests/` hold only what the binding adds.
-- `python/README.md` is the page of the package on PyPI, and `python/LICENSE` a link to `LICENSE`, so that the wheels carry the licence. Ask before you change that README, as for the other.
+- `python/LICENSE` links to `LICENSE` so that the wheels carry the licence.
 - `a` is the schema that should accept everything and `b` the one whose instances must be accepted, in every name: `subsumes(a, b)`, `Side`.
 
 Coding conventions for the Python code:

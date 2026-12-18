@@ -2,7 +2,7 @@
 name = "subsumes"
 version = "0.5.1"
 description = "JSON Schema inclusion: does one schema accept every instance that is valid under another?"
-readme = "README.md"
+readme = "../README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
@@ -40,6 +40,7 @@ cache-keys = [
   { file = "src/**/*.rs" },
   { file = "../Cargo.toml" },
   { file = "../Cargo.lock" },
+  { file = "../README.md" },
   { file = "../src/**/*.rs" },
 ]
 
