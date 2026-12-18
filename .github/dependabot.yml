@@ -33,3 +33,6 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    groups:
+      oxc:
+        patterns: ["oxc_*"]
