@@ -405,7 +405,7 @@ dependencies = [
 
 [[package]]
 name = "harness"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "clap",
  "jsonschema",
@@ -1283,7 +1283,7 @@ dependencies = [
 
 [[package]]
 name = "subsumes"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "fluent-uri",
  "num-bigint 0.5.1",
@@ -1302,7 +1302,7 @@ dependencies = [
 
 [[package]]
 name = "subsumes-py"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "pyo3",
  "serde_json",
