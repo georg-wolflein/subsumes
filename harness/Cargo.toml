@@ -16,4 +16,4 @@ subsumes = { path = ".." }
 # The validator that the runner of the benchmark asks about counterexamples, as a crate: the
 # tests hold it to the reading of the library. Only the validator: nothing is fetched, a
 # schema carries what it references.
-jsonschema = { version = "0.61", default-features = false }
+jsonschema = { version = "0.66", default-features = false }
